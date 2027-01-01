@@ -1,0 +1,7 @@
+task,round,prompt_tokens,tokens,tokens_per_second
+long-code,0,1472,64,25.98
+long-text,0,1449,64,25.79
+long-code,1,1472,64,25.36
+long-text,1,1449,64,25.79
+long-code,2,1472,64,25.47
+long-text,2,1449,64,25.48

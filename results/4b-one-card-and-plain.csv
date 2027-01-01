@@ -1,0 +1,22 @@
+who,setting,task,round,tokens,tokens_per_second
+"B alone, llama.cpp",plain,code-edit,1,160,67.4717
+"B alone, llama.cpp",plain,code-edit,2,160,67.8328
+"B alone, llama.cpp",plain,summary,1,160,72.6586
+"B alone, llama.cpp",plain,summary,2,160,74.2659
+"B alone, llama.cpp",plain,story,1,160,80.0135
+"B alone, llama.cpp",plain,story,2,160,80.2582
+"B alone, llama.cpp","small model, 3 ahead",code-edit,1,160,96.1041
+"B alone, llama.cpp","small model, 3 ahead",code-edit,2,160,94.4001
+"B alone, llama.cpp","small model, 3 ahead",summary,1,160,72.3937
+"B alone, llama.cpp","small model, 3 ahead",summary,2,160,72.216
+"B alone, llama.cpp","small model, 3 ahead",story,1,160,61.4465
+"B alone, llama.cpp","small model, 3 ahead",story,2,160,60.4884
+"B alone, llama.cpp","small model, 6 ahead, and copying with n 8, m 8",code-edit,1,160,142.3328
+"B alone, llama.cpp","small model, 6 ahead, and copying with n 8, m 8",code-edit,2,160,136.1146
+"B alone, llama.cpp","small model, 6 ahead, and copying with n 8, m 8",summary,1,160,61.997
+"B alone, llama.cpp","small model, 6 ahead, and copying with n 8, m 8",summary,2,160,63.0193
+"B alone, llama.cpp","small model, 6 ahead, and copying with n 8, m 8",story,1,160,44.835
+"B alone, llama.cpp","small model, 6 ahead, and copying with n 8, m 8",story,2,160,44.6382
+"B and C, Latarnik prototype",plain,code-edit,1,160,54.6947
+"B and C, Latarnik prototype",plain,summary,1,160,51.1214
+"B and C, Latarnik prototype",plain,story,1,160,52.1638

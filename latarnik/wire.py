@@ -1,0 +1,40 @@
+"""The language on the wire.
+
+Every message starts with 16 bytes: operation (u16), note (u16), epoch (u32), position (u32), count (u32).
+An operation is a number that both sides already know, so a message names the work instead of describing it.
+
+An epoch is one version of the truth. When a guess turns out wrong, the coordinator raises the epoch, and every
+stage may throw away waiting work of an older one.
+"""
+import socket
+import struct
+
+PROTOCOL = 1
+HEADER = struct.Struct("<HHIII")
+TOKENS, ROWS, BYE, HELLO = 1, 2, 3, 4
+# TOKENS: run these tokens from `position` on, and forget everything you hold at or after it.
+# ROWS:   the same, but the input is hidden rows. A stage also answers with ROWS: its result for these positions.
+# HELLO:  sent once by a stage: epoch = protocol, position = width of a row, then 128 bytes about its part of the model.
+HELLO_BYTES = 128
+
+
+def receive(sock, size):
+    data = bytearray(size)
+    view, got = memoryview(data), 0
+    while got < size:
+        n = sock.recv_into(view[got:])
+        if not n:
+            raise EOFError("the other side closed the connection")
+        got += n
+    return data
+
+
+def send(sock, op, epoch=0, position=0, count=0, payload=b"", note=0):
+    sock.sendall(b"".join((HEADER.pack(op, note, epoch, position, count), payload)))
+
+
+def tune(sock):
+    sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)   # small messages must not wait for company
+    sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
+    for option in (socket.SO_SNDBUF, socket.SO_RCVBUF):
+        sock.setsockopt(socket.SOL_SOCKET, option, 1 << 21)

@@ -1,0 +1,27 @@
+setting,task,tokens,tokens_per_second,spread
+"B alone, llama-bench, experts of 14 blocks in RAM",no prompt,64,44.56,0.7
+"B alone, llama-bench, experts of 18 blocks in RAM",no prompt,64,39.55,0.74
+"B alone, llama-bench, experts of 22 blocks in RAM",no prompt,64,34.68,0.63
+"B alone, llama-bench, experts of 8 blocks in RAM",no prompt,64,7.8,0.02
+"B alone, llama-bench, experts of 10 blocks in RAM",no prompt,64,8.99,0.14
+"B alone, llama-bench, experts of 12 blocks in RAM",no prompt,64,46.62,1.95
+"B and C, llama.cpp RPC, llama-bench",no prompt,64,49.62,2.58
+"B and C, llama.cpp RPC, llama-bench",no prompt,128,50.1,0.53
+"B and C, Latarnik prototype, plain",code-edit,160,45.21,
+"B and C, Latarnik prototype, copying, taking turns",code-edit,160,83.74,
+"B and C, Latarnik prototype, copying, overlapped",code-edit,160,75.74,
+"B and C, Latarnik prototype, copying, overlapped",code-edit,160,74.18,
+"B and C, Latarnik prototype, copying, taking turns",code-edit,160,85.34,
+"B and C, Latarnik prototype, plain",code-edit,160,42.01,
+"B and C, Latarnik prototype, plain",summary,160,42.48,
+"B and C, Latarnik prototype, copying, taking turns",summary,160,39.1,
+"B and C, Latarnik prototype, copying, overlapped",summary,160,37.18,
+"B and C, Latarnik prototype, copying, overlapped",summary,160,35.01,
+"B and C, Latarnik prototype, copying, taking turns",summary,160,39.3,
+"B and C, Latarnik prototype, plain",summary,160,42.08,
+"B and C, Latarnik prototype, plain",story,160,42.95,
+"B and C, Latarnik prototype, copying, taking turns",story,160,39.42,
+"B and C, Latarnik prototype, copying, overlapped",story,160,38.36,
+"B and C, Latarnik prototype, copying, overlapped",story,160,37.97,
+"B and C, Latarnik prototype, copying, taking turns",story,160,39.86,
+"B and C, Latarnik prototype, plain",story,160,42.56,

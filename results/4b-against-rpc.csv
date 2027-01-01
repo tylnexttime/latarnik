@@ -1,0 +1,211 @@
+task,engine,match_against,round,tokens,tokens_per_second
+code-edit,latarnik,rpc copy n4 m32 + draft 3,0,160,168.3662
+code-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,0,160,140.8352
+summary,latarnik,rpc copy n4 m32 + draft 3,0,160,73.7399
+summary,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,0,160,59.7126
+story,latarnik,rpc copy n4 m32 + draft 3,0,160,64.678
+story,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,0,160,47.9464
+sql-edit,latarnik,rpc copy n4 m32 + draft 3,0,149,152.1383
+sql-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,0,149,119.4454
+explain,latarnik,rpc copy n4 m32 + draft 3,0,160,58.1666
+explain,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,0,160,47.0884
+email,latarnik,rpc copy n4 m32 + draft 3,0,160,56.8376
+email,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,0,160,44.1987
+plan,latarnik,rpc copy n4 m32 + draft 3,0,160,73.055
+plan,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,0,160,54.6199
+code-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,1,160,132.3725
+code-edit,latarnik,rpc copy n4 m32 + draft 3,1,160,171.062
+summary,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,1,160,57.5517
+summary,latarnik,rpc copy n4 m32 + draft 3,1,160,71.4609
+story,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,1,160,48.0361
+story,latarnik,rpc copy n4 m32 + draft 3,1,160,66.9915
+sql-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,1,149,120.7211
+sql-edit,latarnik,rpc copy n4 m32 + draft 3,1,149,155.8496
+explain,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,1,160,47.9371
+explain,latarnik,rpc copy n4 m32 + draft 3,1,160,61.23
+email,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,1,160,44.49
+email,latarnik,rpc copy n4 m32 + draft 3,1,160,62.8836
+plan,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,1,160,52.8849
+plan,latarnik,rpc copy n4 m32 + draft 3,1,160,72.8023
+code-edit,latarnik,rpc copy n4 m32 + draft 3,2,160,161.3352
+code-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,2,160,134.3752
+summary,latarnik,rpc copy n4 m32 + draft 3,2,160,72.2608
+summary,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,2,160,58.642
+story,latarnik,rpc copy n4 m32 + draft 3,2,160,70.5738
+story,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,2,160,48.4112
+sql-edit,latarnik,rpc copy n4 m32 + draft 3,2,149,148.3794
+sql-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,2,149,121.7103
+explain,latarnik,rpc copy n4 m32 + draft 3,2,160,62.09
+explain,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,2,160,47.3797
+email,latarnik,rpc copy n4 m32 + draft 3,2,160,58.5622
+email,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,2,160,44.3348
+plan,latarnik,rpc copy n4 m32 + draft 3,2,160,70.7011
+plan,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,2,160,55.0902
+code-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,3,160,139.7087
+code-edit,latarnik,rpc copy n4 m32 + draft 3,3,160,157.7542
+summary,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,3,160,59.2711
+summary,latarnik,rpc copy n4 m32 + draft 3,3,160,70.2556
+story,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,3,160,49.1823
+story,latarnik,rpc copy n4 m32 + draft 3,3,160,66.7825
+sql-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,3,149,118.2012
+sql-edit,latarnik,rpc copy n4 m32 + draft 3,3,149,154.4763
+explain,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,3,160,47.2328
+explain,latarnik,rpc copy n4 m32 + draft 3,3,160,62.2148
+email,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,3,160,44.58
+email,latarnik,rpc copy n4 m32 + draft 3,3,160,65.5885
+plan,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,3,160,55.323
+plan,latarnik,rpc copy n4 m32 + draft 3,3,160,69.6768
+code-edit,latarnik,rpc copy n4 m32 + draft 3,4,160,156.0899
+code-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,4,160,141.9036
+summary,latarnik,rpc copy n4 m32 + draft 3,4,160,72.4501
+summary,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,4,160,59.924
+story,latarnik,rpc copy n4 m32 + draft 3,4,160,66.3934
+story,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,4,160,49.019
+sql-edit,latarnik,rpc copy n4 m32 + draft 3,4,149,160.4442
+sql-edit,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,4,149,121.8973
+explain,latarnik,rpc copy n4 m32 + draft 3,4,160,59.3594
+explain,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,4,160,47.9717
+email,latarnik,rpc copy n4 m32 + draft 3,4,160,64.4346
+email,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,4,160,44.9447
+plan,latarnik,rpc copy n4 m32 + draft 3,4,160,71.36
+plan,rpc copy n4 m32 + draft 3,rpc copy n4 m32 + draft 3,4,160,54.3343
+code-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,169.959
+code-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,144.9973
+summary,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,67.8337
+summary,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,57.1112
+story,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,69.0898
+story,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,43.4824
+sql-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,0,149,151.4157
+sql-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,0,149,129.7368
+explain,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,60.0706
+explain,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,42.5749
+email,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,56.9809
+email,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,44.8012
+plan,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,66.5366
+plan,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,0,160,50.8886
+code-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,140.6997
+code-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,162.2363
+summary,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,56.5865
+summary,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,71.0067
+story,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,44.4163
+story,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,67.5621
+sql-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,1,149,131.8163
+sql-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,1,149,153.3938
+explain,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,43.788
+explain,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,60.8874
+email,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,44.7678
+email,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,62.7133
+plan,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,51.0035
+plan,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,1,160,71.5333
+code-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,168.2796
+code-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,141.317
+summary,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,69.4471
+summary,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,58.0572
+story,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,63.2812
+story,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,44.315
+sql-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,2,149,148.6394
+sql-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,2,149,130.4127
+explain,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,61.23
+explain,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,42.818
+email,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,63.07
+email,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,45.4362
+plan,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,70.8591
+plan,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,2,160,51.3073
+code-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,142.4955
+code-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,165.1435
+summary,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,58.6068
+summary,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,68.5409
+story,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,44.3541
+story,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,62.4534
+sql-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,3,149,131.4024
+sql-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,3,149,151.4897
+explain,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,43.1976
+explain,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,60.6138
+email,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,45.9947
+email,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,61.9397
+plan,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,50.8951
+plan,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,3,160,72.378
+code-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,157.9197
+code-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,143.0672
+summary,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,69.0134
+summary,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,57.7851
+story,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,61.0935
+story,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,44.6337
+sql-edit,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,4,149,153.711
+sql-edit,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,4,149,131.834
+explain,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,60.3491
+explain,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,43.4985
+email,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,58.9211
+email,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,45.7046
+plan,latarnik,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,70.5578
+plan,rpc copy n8 m32 + draft 6 p-min 0.65,rpc copy n8 m32 + draft 6 p-min 0.65,4,160,50.9887
+code-edit,latarnik,"rpc plain, backend sampling",0,160,169.2363
+code-edit,"rpc plain, backend sampling","rpc plain, backend sampling",0,160,68.46
+summary,latarnik,"rpc plain, backend sampling",0,160,71.1375
+summary,"rpc plain, backend sampling","rpc plain, backend sampling",0,160,63.9021
+story,latarnik,"rpc plain, backend sampling",0,160,62.7071
+story,"rpc plain, backend sampling","rpc plain, backend sampling",0,160,65.0748
+sql-edit,latarnik,"rpc plain, backend sampling",0,149,156.3299
+sql-edit,"rpc plain, backend sampling","rpc plain, backend sampling",0,149,64.1624
+explain,latarnik,"rpc plain, backend sampling",0,160,62.5501
+explain,"rpc plain, backend sampling","rpc plain, backend sampling",0,160,65.207
+email,latarnik,"rpc plain, backend sampling",0,160,62.0963
+email,"rpc plain, backend sampling","rpc plain, backend sampling",0,160,65.6086
+plan,latarnik,"rpc plain, backend sampling",0,160,71.36
+plan,"rpc plain, backend sampling","rpc plain, backend sampling",0,160,65.18
+code-edit,"rpc plain, backend sampling","rpc plain, backend sampling",1,160,64.1337
+code-edit,latarnik,"rpc plain, backend sampling",1,160,156.1496
+summary,"rpc plain, backend sampling","rpc plain, backend sampling",1,160,64.003
+summary,latarnik,"rpc plain, backend sampling",1,160,72.5759
+story,"rpc plain, backend sampling","rpc plain, backend sampling",1,160,65.4914
+story,latarnik,"rpc plain, backend sampling",1,160,68.7705
+sql-edit,"rpc plain, backend sampling","rpc plain, backend sampling",1,149,64.6489
+sql-edit,latarnik,"rpc plain, backend sampling",1,149,158.7301
+explain,"rpc plain, backend sampling","rpc plain, backend sampling",1,160,65.3035
+explain,latarnik,"rpc plain, backend sampling",1,160,61.6636
+email,"rpc plain, backend sampling","rpc plain, backend sampling",1,160,66.1038
+email,latarnik,"rpc plain, backend sampling",1,160,57.394
+plan,"rpc plain, backend sampling","rpc plain, backend sampling",1,160,64.9585
+plan,latarnik,"rpc plain, backend sampling",1,160,67.8515
+code-edit,latarnik,"rpc plain, backend sampling",2,160,166.7065
+code-edit,"rpc plain, backend sampling","rpc plain, backend sampling",2,160,63.1045
+summary,latarnik,"rpc plain, backend sampling",2,160,72.883
+summary,"rpc plain, backend sampling","rpc plain, backend sampling",2,160,63.7447
+story,latarnik,"rpc plain, backend sampling",2,160,63.5014
+story,"rpc plain, backend sampling","rpc plain, backend sampling",2,160,64.7594
+sql-edit,latarnik,"rpc plain, backend sampling",2,149,154.5641
+sql-edit,"rpc plain, backend sampling","rpc plain, backend sampling",2,149,64.5278
+explain,latarnik,"rpc plain, backend sampling",2,160,60.7731
+explain,"rpc plain, backend sampling","rpc plain, backend sampling",2,160,65.0854
+email,latarnik,"rpc plain, backend sampling",2,160,59.189
+email,"rpc plain, backend sampling","rpc plain, backend sampling",2,160,64.7303
+plan,latarnik,"rpc plain, backend sampling",2,160,69.223
+plan,"rpc plain, backend sampling","rpc plain, backend sampling",2,160,64.1521
+code-edit,"rpc plain, backend sampling","rpc plain, backend sampling",3,160,64.0406
+code-edit,latarnik,"rpc plain, backend sampling",3,160,160.0366
+summary,"rpc plain, backend sampling","rpc plain, backend sampling",3,160,64.1876
+summary,latarnik,"rpc plain, backend sampling",3,160,71.2711
+story,"rpc plain, backend sampling","rpc plain, backend sampling",3,160,65.1689
+story,latarnik,"rpc plain, backend sampling",3,160,66.6517
+sql-edit,"rpc plain, backend sampling","rpc plain, backend sampling",3,149,64.697
+sql-edit,latarnik,"rpc plain, backend sampling",3,149,154.6583
+explain,"rpc plain, backend sampling","rpc plain, backend sampling",3,160,65.6106
+explain,latarnik,"rpc plain, backend sampling",3,160,60.0528
+email,"rpc plain, backend sampling","rpc plain, backend sampling",3,160,65.2778
+email,latarnik,"rpc plain, backend sampling",3,160,61.6266
+plan,"rpc plain, backend sampling","rpc plain, backend sampling",3,160,65.7793
+plan,latarnik,"rpc plain, backend sampling",3,160,69.0294
+code-edit,latarnik,"rpc plain, backend sampling",4,160,171.6465
+code-edit,"rpc plain, backend sampling","rpc plain, backend sampling",4,160,63.9913
+summary,latarnik,"rpc plain, backend sampling",4,160,71.3681
+summary,"rpc plain, backend sampling","rpc plain, backend sampling",4,160,63.7639
+story,latarnik,"rpc plain, backend sampling",4,160,65.8871
+story,"rpc plain, backend sampling","rpc plain, backend sampling",4,160,65.448
+sql-edit,latarnik,"rpc plain, backend sampling",4,149,154.9832
+sql-edit,"rpc plain, backend sampling","rpc plain, backend sampling",4,149,63.7921
+explain,latarnik,"rpc plain, backend sampling",4,160,61.2359
+explain,"rpc plain, backend sampling","rpc plain, backend sampling",4,160,65.7329
+email,latarnik,"rpc plain, backend sampling",4,160,58.2251
+email,"rpc plain, backend sampling","rpc plain, backend sampling",4,160,65.4481
+plan,latarnik,"rpc plain, backend sampling",4,160,68.4186
+plan,"rpc plain, backend sampling","rpc plain, backend sampling",4,160,65.591
