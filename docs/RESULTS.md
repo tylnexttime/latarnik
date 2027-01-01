@@ -1,13 +1,16 @@
 # Results, with every condition
 
-All of this was measured on 1 January 2027. Section 1 comes from the code in this repository (`latarnik bench`). Sections 2
-and 3 were measured earlier that day with the prototype: the same cutting, the same wire and the same guessing rules, before
-the code was rewritten. The raw numbers behind the tables are in [`results/`](../results), the single card's included. Not in the
-files, and given here from our notes: the search for the best number of layers on A, the 19.95 and 20.1 of A alone, and the speed
-through the relay. "Tokens per second"
-counts writing only, without reading the prompt: (tokens - 1) / time from the first token to the last. llama.cpp's own figure
-is counted in the same way. llama.cpp counts the output as one more layer, so it speaks of 53 where we say 52 blocks and the
-output.
+All of this was measured on 1 January 2027. Section 1 comes from the code in this repository (`latarnik bench`). Sections 2, 3
+and 4 were measured earlier that day with the prototype: the same cutting, the same wire and the same guessing rules, before
+the code was rewritten. Section 5 used this repository's code of that evening, before the warm-up was built, through a small script of
+our own that also switched on one setting of llama.cpp which the commands do not offer.
+
+The raw numbers behind the tables are in [`results/`](../results), the single card's included. Not in the files, and given here
+from our notes: the search for the best number of layers on A, the 19.95 and 20.1 of A alone, the speed through the relay, the
+time of one guess and the search for `--ahead` and `--sure`; in section 5 the cache sizes and the check of the words; and in
+section 6 the share of the trip and the 430 tokens per second. "Tokens per second" counts writing only, without reading the
+prompt: (tokens - 1) / time from the first token to the last. llama.cpp's own figure is counted in the same way. llama.cpp
+counts the output as one more layer, so it speaks of 53 where we say 52 blocks and the output.
 
 ## The machines
 
@@ -17,7 +20,8 @@ output.
 | B, the coordinator | a laptop card, 8 GB, one generation newer than A's | 32 GB | Windows 11 |
 | C | GTX 1070, 8 GB, from 2016 | i7-3820, 26 GB | Ubuntu 26.04 |
 
-One ordinary 1 Gbps switch. Official llama.cpp release b12994 on all of them, unchanged.
+One ordinary 1 Gbps switch. Official llama.cpp release b12994 on all of them, unchanged. Only section 5 used b13880, and there B had a
+library with the patch from [`patches/`](../patches).
 
 Between B and C a small message and its answer took 0.41 ms by UDP and 0.46 to 0.49 ms by TCP (medians), 10 to 40 KB took
 0.94 to 0.96 ms, and bulk data moved at 896 to 912 Mbps (`results/network-b-c.csv`).
@@ -30,7 +34,7 @@ Nanbeige4.3-33B, Q4_K_M, dense, 52 blocks, context 2,048, greedy, llama.cpp b129
   cache in 8 bits, llama.cpp's own server. Plain, and copying with `ngram-simple`, n 3, m 64. Two runs per task. The 3B guesser
   was not tried: there was no room for it on the card.
 - **Two machines:** blocks 0 to 36 on A, 37 to 51 and the output on B. KV cache in 16 bits. No room for the guesser.
-- **Three machines:** 0 to 36 on A, 37 to 44 on C, 45 to 51 and the output on B, and Nanbeige4.3-3B (Q4_K_M) as the guesser on B.
+- **Three machines, C computes:** 0 to 36 on A, 37 to 44 on C, 45 to 51 and the output on B, and Nanbeige4.3-3B (Q4_K_M) as the guesser on B.
   `--ahead 3 --sure 1 --copy 24 --copy-match 4`, the defaults.
 
 Seven tasks, 128 tokens out, medians of three runs (lowest to highest):
@@ -64,6 +68,61 @@ were near-ties between two words.
 
 **Where the two sides differ:** the KV cache (8 bits against 16, which is a disadvantage for the machines together), and one
 token of the prompt (`user` with or without a leading space; the lengths are the same).
+
+### The GTX 1070 as a guesser
+
+Blocks 0 to 36 on A, 37 to 51 and the output on B, as with two machines. C holds no blocks, only the 3B
+(`latarnik guesser`, `--far-guesser`, otherwise the defaults). Medians of three runs (`results/33b-q4-far-guesser.csv`):
+
+| Task | Plain | Copying | C guesses | For comparison: C computes, 3B on B |
+|---|---|---|---|---|
+| code-edit | 18.5 (18.5 to 18.9) | 65.5 (65.0 to 65.7) | 74.3 (73.6 to 74.6) | 70.1 |
+| sql-edit | 18.5 (18.5 to 19.2) | 46.1 (45.2 to 47.0) | 51.5 (49.6 to 52.0) | 42.5 |
+| summary | 18.6 (18.4 to 18.7) | 18.6 (18.6 to 18.9) | 24.4 (23.7 to 24.7) | 25.0 |
+| explain | 18.5 (18.5 to 18.7) | 18.8 (18.6 to 19.0) | 22.4 (22.4 to 23.0) | 22.8 |
+| plan | 18.6 (18.5 to 19.4) | 19.5 (18.9 to 20.1) | 21.8 (21.4 to 21.9) | 20.9 |
+| email | 18.6 (18.6 to 19.0) | 18.5 (18.4 to 18.6) | 20.6 (20.5 to 21.2) | 19.5 |
+| story | 18.6 (18.5 to 18.6) | 18.7 (18.5 to 19.1) | 21.2 (21.2 to 21.3) | 19.5 |
+
+After long prompts (1,281 and 1,472 tokens, 64 out) it wrote 21.1 and 18.9 tokens per second, against 21.1 and 20.6 when B guessed:
+the old card needs longer to read the prompt, and comes late to a short text. 7 of 21 texts took another turn than plain writing
+(explain at token 98 three times, plan at 53, 107 and 53, summary once at 72).
+
+One guess of the 3B takes about 28 ms on C and about 20 on B. (Its architecture runs its blocks twice per token, so it is slow for its
+size.) We tried three other pairs of `--ahead` and `--sure` (2 and 1, 4 and 0.5, 6 and 2), two runs each. None was more than 1% better on
+average. (These runs are not in the files: the same question came several times in a row, so their speeds are too high.)
+
+### llama.cpp's RPC mode on the same model
+
+`llama-server` and `ggml-rpc-server`, release b12994, the far one on A with its cache, context 2,048, KV cache in 16 bits, flash
+attention. The prompts went in as the same token numbers that Latarnik used, except in the rows 41/12 and 37/16 plain and in one of the
+four runs of 39/14 plain: there the prompt went in as text and had one token more. "39/14" are the shares of the 53 layers on A and B.
+For the three-machine rows, and for the row with the 3B on C, a second RPC server ran on C behind `bench/relay.c`. Medians
+(`results/33b-q4-rpc.csv`):
+
+| Setting | code-edit | sql-edit | summary | explain | plan | email | story | Runs |
+|---|---|---|---|---|---|---|---|---|
+| two machines, split 39/14, plain | 19.1 | 19.0 | 19.0 | 19.0 | 19.0 | 19.0 | 19.3 | 4 |
+| two machines, split 41/12, plain | 16.4 | 16.5 | 16.4 | 16.6 | 16.5 | 16.5 | 16.5 | 1 |
+| two machines, split 37/16, plain | 18.6 | 18.9 | 18.3 | 19.2 | 19.0 | 18.8 | 18.2 | 1 |
+| three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead | 46.8 | 30.8 | 16.8 | 13.6 | 11.2 | 10.7 | 11.2 | 3 |
+| two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead | 35.7 | 24.6 | 10.8 | 9.5 | 8.0 | 7.5 | 7.1 | 3 |
+| two machines, split 39/14, copying n 3 m 64 | 83.7 | 44.3 | 18.0 | 19.0 | 18.9 | 18.8 | 18.5 | 3 |
+| three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75 | 43.3 | 31.0 | 14.2 | 12.4 | 12.6 | 11.5 | 11.2 | 2 |
+| three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65 | 39.1 | 31.6 | 16.4 | 12.9 | 12.3 | 10.5 | 11.3 | 2 |
+
+llama.cpp refuses this 3B as a guesser, because its word list is shorter by 768 empty entries, and says so only in the log. We gave
+it a copy with the empty entries added, which writes the same words. Latarnik in the tables above had the unchanged file.
+
+An earlier series of the setting that copies 64 had one token more in its prompt. It wrote 62.6 to 64.9 on code-edit, with the same text
+as plain writing. We repeated it with Latarnik's own token numbers, and only the repeat is in the table; there its text on code-edit is
+another one than in plain writing.
+
+We did not try `--backend-sampling` here. On the 4B it made plain RPC 2 to 4% faster (0.3 to 0.7 ms per token). On this model that would
+be about 1%.
+
+What this means: splitting the model over two cards brings most of the gain, whoever does it. Taking turns with a guesser on other
+machines costs more than it brings. Overlapping the work is what makes the guesser pay, and it is the part that Latarnik adds.
 
 ## 2. The same model at 15.9 GB, on A and B
 
@@ -161,11 +220,64 @@ All with `--rpc FAR -dev RPC0,CUDA0 -ngl 99 -c 4096 -np 1 --cache-ram 0 -fit off
 
 Gemma 4 26B A4B, IQ3_XXS, 11.4 GB, too big for either of the two cards. B alone, with the experts of 12 blocks in RAM, wrote
 46.6 tokens per second (`llama-bench`, 64 tokens). llama.cpp's RPC mode over both cards wrote 49.6 and 50.1. Our prototype wrote
-42.0 to 45.2 without guessing. With copying it reached 84 on code-edit, which we did not measure on B alone, and fell to 35 to
-40 on summary and story. The small guesser was not tried. All runs are in `results/26b-with-experts.csv`. The same file shows
-the cliff: with the experts of 10 blocks in RAM instead of 12, B alone fell from 47 to 9.
+42.0 to 45.2 without guessing. With copying it reached 84 to 85 on code-edit when the machines took turns, and 74 to 76 with the
+overlap that Latarnik uses; we did not measure copying on B alone. On summary and story copying fell to 35 to 40 either way. The
+small guesser was not tried. All runs are in `results/26b-with-experts.csv`. The same file shows the cliff: with the experts of
+10 blocks in RAM instead of 12, B alone fell from 47 to 9.
 
-## 5. What we got wrong
+## 5. A 68 GB model with experts, on A and B
+
+Qwen3.8-Flash-Next, the Swift 1.5 edition, IQ2_XS
+([source](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF)): 48 blocks, 33 GiB of experts and a table of
+about 27 GiB that is read from the disk a few rows at a time. llama.cpp b13880 (on B with our [patch](../patches)), context
+2,048, greedy, 128 tokens out, one run per text and round.
+
+- **A alone:** llama.cpp's own server with `--moe-cache-fit`. It chose an expert cache of 9,519 MiB on the card, 12,474 MiB of RAM for
+  more experts, and 16 threads. One other way, set by hand, was slower on five of the seven tasks in the first round (not on summary and
+  sql-edit) and on all seven in the second.
+- **A and B:** blocks 0 to 31 on A (the experts of the first 15 in RAM, 17 blocks whole on the card, 16 threads), 32 to 47 on B
+  (all experts in RAM behind an expert cache of 4,500 MiB). B also used llama.cpp's own RAM store for experts (9,000 MiB), which the
+  commands of this version do not offer; without it both laptops together were 6 to 9% slower in a short test on two texts (64 tokens,
+  second round). Plain writing: this model cannot take words back, so Latarnik does not guess.
+
+**Texts that nobody had used before** ([bench/tasks-new.json](../bench/tasks-new.json)), one run each. On both sides other texts
+had run just before:
+
+| Text | A alone | A and B | |
+|---|---|---|---|
+| bread | 13.5 | 19.7 | 1.5x |
+| tides | 18.4 | 20.7 | 1.1x |
+| queue | 9.7 | 15.2 | 1.6x |
+
+**The seven tasks, second round,** so that most experts were already where they belong:
+
+| Text | A alone | A and B | |
+|---|---|---|---|
+| code-edit | 6.6 | 29.3 | 4.4x |
+| sql-edit | 7.4 | 29.2 | 4.0x |
+| summary | 9.5 | 29.9 | 3.1x |
+| explain | 10.0 | 30.2 | 3.0x |
+| plan | 12.9 | 28.0 | 2.2x |
+| story | 13.6 | 27.4 | 2.0x |
+| email | 14.7 | 29.2 | 2.0x |
+
+The first table is what somebody meets on the first try. The second shows what is possible once all experts are in memory, which A
+alone can never reach, because they do not fit there. `results/flash-next.csv` has all runs.
+
+A third series of A alone, just before the three new texts, wrote 7.8 on code-edit, 7.7 on sql-edit and 9.7 on summary, and less than the
+second round on the other four. Against A's best run of each task the factors are 2.0 to 3.8.
+
+We have not tried llama.cpp's own RPC mode on this model, so these tables do not show what Latarnik itself adds.
+
+**Are the words right?** Both parts on one card, against the whole model, in the same batches: the same best word at 1,419 of 1,419
+places, and on six of seven texts every score identical (largest difference on the seventh: 0.54). With only the mean of the four
+streams, 777 of 1,419. Over the two different cards, three of the seven texts were the same to the last letter as those of the whole
+model on A. The other four parted once, each time at a place where the whole model's first two words were 0.04 to 0.12 apart.
+
+Two of us had written down before what two machines would do: 12 to 20, 14, and later 10 to 17 tokens per second.
+For the seven tasks in the second round all of that was too low. For the new texts the first guess was about right.
+
+## 6. What we got wrong
 
 - **We expected a faster protocol to help.** It would not help much: the trip is 4 to 7% of the time.
 - **Overlapping the machines did nothing at first.** With copying as the only guesser it was no faster than taking turns:
@@ -179,15 +291,20 @@ the cliff: with the experts of 10 blocks in RAM instead of 12, B alone fell from
 - **The first list of architectures that are safe to cut had six names, and two were wrong.** They would have given wrong
   words without an error.
 
-- **The last three readers of this page found more than twenty things,** among them a headline that promised too much, a table that
+- **We said that we did not know what RPC mode would do with the 33B.** When we measured it, it was as fast as we are without
+  guessing, and faster on code.
+- **A search for better settings once showed 430 tokens per second.** The guesser on the other machine had kept the last text, and
+  the same question came twice. It forgets now, and a test watches over it.
+- **The last three readers of the first version of this page found more than twenty things,** among them a headline that promised too much, a table that
   broke its own rule, and no word about the 26B above. All but one were right.
 
-## 6. What we have not shown
+## 7. What we have not shown
 
-- What llama.cpp's RPC mode would make of the 33B. Without guessing it may well be as fast as we are, or faster.
 
 - That three machines write exactly what the whole model writes. Three stages were compared with the whole model on one
   machine, with a 4B.
 - Whether the places where guessing and plain writing part on the 33B are ties between words, as they were on the 4B.
-- Any quality measure beyond "the same words as the whole model", which was tested on the 4B over 48 tokens.
+- Any quality measure beyond "the same words as the whole model". That was tested on the 4B over 48 tokens and on the 68 GB model at 1,419
+  places, and not on the 33B.
+- How llama.cpp's own RPC mode does on the 68 GB model.
 - A second network, other systems, other cards.

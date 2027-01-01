@@ -1,0 +1,5 @@
+order,weights,ms_per_token
+1,real,13.77
+2,pattern,14.40
+3,pattern,14.30
+4,real,14.35

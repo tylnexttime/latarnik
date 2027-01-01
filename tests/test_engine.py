@@ -1,8 +1,9 @@
 """The layouts of llama.cpp's settings, without loading llama.cpp."""
 import ctypes as C
+import types
 import unittest
 
-from latarnik.engine import _context_params, _fits
+from latarnik.engine import Model, _context_params, _fits, _ModelParams
 
 
 def defaults(new):
@@ -26,6 +27,17 @@ class TestLayouts(unittest.TestCase):
     def test_sizes(self):
         self.assertEqual(C.sizeof(_context_params(False)) - 256, 176)
         self.assertEqual(C.sizeof(_context_params(True)) - 256, 200)
+
+
+class TestModel(unittest.TestCase):
+    def test_a_model_without_a_context_does_not_stay_on_the_card(self):
+        freed = []
+        llama = types.SimpleNamespace(llama_model_default_params=_ModelParams, llama_context_default_params=_context_params(True),
+                                      llama_model_load_from_file=lambda path, settings: 4711, llama_model_n_embd=lambda model: 8, llama_init_from_model=lambda model, settings: None,
+                                      llama_model_free=freed.append)
+        with self.assertRaises(RuntimeError):
+            Model(types.SimpleNamespace(llama=llama), "x.gguf")
+        self.assertEqual(freed, [4711])
 
 
 if __name__ == "__main__":

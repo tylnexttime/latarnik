@@ -1,0 +1,5 @@
+{
+ "bread": "Describe one night in a village bakery, from the first fire to the first customer, for somebody who has never baked.",
+ "tides": "A sailor asks why there are two high tides a day and not one. Answer so that it makes sense without any formula.",
+ "queue": "Write a Python class RateLimiter that allows at most n calls per minute for each user. Use only the standard library and add a short example."
+}

@@ -14,8 +14,8 @@ import numpy as np
 from .wire import BYE, HEADER, HELLO, HELLO_BYTES, PROTOCOL, ROWS, TOKENS, receive, send, tune
 
 
-def serve(model, address, allow, seconds, about="", idle=900, say=print, ready=None):
-    """Answer coordinators from `allow` on `address` until `seconds` are over."""
+def serve(model, address, allow, seconds, about="", idle=900, say=print, ready=None, session=None):
+    """Answer coordinators from `allow` on `address` until `seconds` are over. `session` is what one visit looks like."""
     end = time.time() + seconds
     with socket.socket() as door:
         # On Windows SO_REUSEADDR would let a second program take the same port. SO_EXCLUSIVEADDRUSE forbids it.
@@ -37,7 +37,7 @@ def serve(model, address, allow, seconds, about="", idle=900, say=print, ready=N
                 guest.settimeout(None)
                 tune(guest)
                 try:
-                    _session(model, guest, end, idle, about, say)
+                    (session or _session)(model, guest, end, idle, about, say)
                 except Exception as problem:   # a bad guest ends the visit, not the stage
                     say(f"the visit ended: {problem!r}")
                 finally:

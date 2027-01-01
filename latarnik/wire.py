@@ -6,15 +6,18 @@ An operation is a number that both sides already know, so a message names the wo
 An epoch is one version of the truth. When a guess turns out wrong, the coordinator raises the epoch, and every
 stage may throw away waiting work of an older one.
 """
+import re
 import socket
 import struct
 
 PROTOCOL = 1
 HEADER = struct.Struct("<HHIII")
-TOKENS, ROWS, BYE, HELLO = 1, 2, 3, 4
+TOKENS, ROWS, BYE, HELLO, TELL, GUESS = 1, 2, 3, 4, 5, 6
 # TOKENS: run these tokens from `position` on, and forget everything you hold at or after it.
 # ROWS:   the same, but the input is hidden rows. A stage also answers with ROWS: its result for these positions.
-# HELLO:  sent once by a stage: epoch = protocol, position = width of a row, then 128 bytes about its part of the model.
+# HELLO:  sent once by a stage: epoch = protocol, position = width of a row (0: a guesser), then 128 bytes about its model.
+# TELL:   to a guesser: the text continues with these tokens from `position` on, and so many of its words are the truth.
+# GUESS:  from a guesser: its tokens from `position` on. For both, the epoch counts the versions of the text.
 HELLO_BYTES = 128
 
 
@@ -27,6 +30,11 @@ def receive(sock, size):
             raise EOFError("the other side closed the connection")
         got += n
     return data
+
+
+def label(sock):
+    """What a far machine says about itself after HELLO. It gets printed, so nothing in it may steer a terminal."""
+    return re.sub("[^ -~]", "?", bytes(receive(sock, HELLO_BYTES)).rstrip(b"\0").decode(errors="replace"))
 
 
 def send(sock, op, epoch=0, position=0, count=0, payload=b"", note=0):

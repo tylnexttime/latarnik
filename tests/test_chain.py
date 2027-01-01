@@ -13,10 +13,11 @@ import unittest
 import numpy as np
 
 from latarnik.__main__ import Printer
+from latarnik.far_guess import ABOUT, FarGuesser, guessing_session
 from latarnik.guess import Copier
 from latarnik.keeper import Chain, generate
 from latarnik.stage import serve
-from latarnik.wire import HEADER, HELLO_BYTES, ROWS, TOKENS, receive
+from latarnik.wire import GUESS, HEADER, HELLO, HELLO_BYTES, PROTOCOL, ROWS, TELL, TOKENS, label, receive, send
 
 P = 1_000_003
 
@@ -73,10 +74,29 @@ class HalfRight:
         return (right if self.random.random() < self.rate else (right + 1) % 5), self.random.random() * 3
 
 
-def start(model):
+class SmallToy:
+    """A whole toy model that is wrong now and then, for a guesser on another machine."""
+    batch, context, words = 64, 4096, 23
+
+    def __init__(self, stages, seed, rate, delay=0.0):
+        self.toys, self.random, self.rate, self.delay = toys(stages), random.Random(seed), rate, delay
+
+    def rewind(self, position):
+        for toy in self.toys:
+            toy.rewind(position)
+
+    def run(self, x, position, last_only=False):
+        time.sleep(self.random.random() * self.delay)
+        for toy in self.toys[:-1]:
+            x = toy.run(x, position)
+        scores = self.toys[-1].run(x, position, last_only=True) * self.random.random() * 3
+        return scores if self.random.random() < self.rate else np.roll(scores, 1, axis=1)
+
+
+def start(model, session=None, say=lambda *_: None):
     got, known = threading.Event(), []
     threading.Thread(target=serve, args=(model, ("127.0.0.1", 0), "127.0.0.1", 60), daemon=True,
-                     kwargs=dict(about="toy", say=lambda *_: None, ready=lambda a: (known.append(a), got.set()))).start()
+                     kwargs=dict(about="toy", session=session, say=say, ready=lambda a: (known.append(a), got.set()))).start()
     got.wait(5)
     return known[0]
 
@@ -132,6 +152,145 @@ class TestChain(unittest.TestCase):
             stages = 2 + seed % 3
             self.check(stages, 0.002, seed, rate=(0.95, 0.6, 0.1)[seed % 3], ahead=1 + seed % 6, sure=seed % 2, copy=(0, 8, 24)[seed % 3], shortest=2, longest=4)
 
+    def far(self, stages, seed, small, after=None, delay=0.002, turns=2, **settings):
+        """Like check, with the guesser on a line of its own."""
+        rnd = random.Random(seed)
+        far = toys(stages, delay, seed)
+        last = far.pop()
+        chain, guesser = Chain([start(m) for m in far], last, 4096), FarGuesser(start(small, guessing_session))
+        infos = []
+        try:
+            for turn in range(turns):   # nothing may survive from the text before
+                prompt = [rnd.randrange(23) for _ in range(rnd.choice((1, 5, 63, 64, 65, 200)))]
+                want = plain(toys(stages), prompt, 150)
+                seen = []
+                got, info = generate(chain, prompt, 150, small=guesser, on_word=lambda w: (seen.append(w), after and after(guesser, turn, len(seen))), **settings)
+                self.assertEqual(got, want)
+                infos.append(info)
+        finally:
+            chain.close()
+            guesser.close()
+        return infos
+
+    def test_a_far_guesser(self):
+        for seed in range(6):
+            rate = (0.95, 0.6, 0.1)[seed % 3]
+            infos = self.far(2 + seed % 3, seed, SmallToy(2 + seed % 3, seed, rate, (0, 0.002)[seed // 3]), ahead=1 + seed % 6, sure=seed % 2, copy=(0, 8, 24)[seed % 3], shortest=2, longest=4)
+            self.assertTrue(all(i["guessed"] for i in infos), infos)
+            self.assertTrue(rate < 0.9 or all(i["right"] for i in infos), infos)
+
+    def test_a_good_far_guesser_is_used_nearly_always(self):
+        for info in self.far(2, 3, SmallToy(2, 3, 1.0), delay=0.02, copy=0, ahead=4, sure=0):
+            self.assertGreater(info["right"], 120)
+            self.assertEqual(info["wrong"], 0)
+
+    def test_the_text_goes_on_when_the_far_guesser_dies(self):
+        def die(guesser, turn, seen):
+            if turn == 1 and seen == 40:
+                guesser.link.shutdown(socket.SHUT_RDWR)
+        infos = self.far(2, 4, SmallToy(2, 4, 0.9), after=die, copy=0, turns=3)
+        self.assertGreater(infos[0]["guessed"], 60)
+        self.assertEqual(infos[2]["guessed"], 0)
+
+    def test_a_far_guesser_does_not_remember_the_last_text(self):
+        """The same question twice: the second time it must think again, word by word. It once handed over the whole old answer."""
+        ask = lambda version, known, position, words: HEADER.pack(TELL, 3, version, position, len(words)) + ABOUT.pack(known, 0.0) + np.array(words, np.int32).tobytes()
+        prompt = [5, 6, 7, 8]
+        with socket.create_connection(start(SmallToy(2, 1, 1.0), guessing_session), timeout=5) as s:
+            s.settimeout(5)
+            receive(s, HEADER.size + HELLO_BYTES)
+            for version in (1, 2):
+                s.sendall(ask(version, 4, 0, prompt))
+                for place in (4, 5, 6):
+                    op, _, got, position, count = HEADER.unpack(receive(s, HEADER.size))
+                    self.assertEqual((op, got, position, count), (GUESS, version, place, 1))
+                    receive(s, 4)
+
+    def test_a_far_guesser_reads_the_same_question_again(self):
+        """Or it would look faster the second time than it is for anybody who asks once."""
+        small, read = SmallToy(2, 1, 1.0), []
+        run = small.run
+        small.run = lambda x, position, last_only=False: (read.append((position, len(x))), run(x, position, last_only))[1]
+        with socket.create_connection(start(small, guessing_session), timeout=5) as s:
+            receive(s, HEADER.size + HELLO_BYTES)
+            for version in (1, 2):
+                s.sendall(HEADER.pack(TELL, 1, version, 0, 4) + ABOUT.pack(4, 0.0) + np.array([5, 6, 7, 8], np.int32).tobytes())
+                receive(s, HEADER.size + 4)
+        self.assertEqual(read, [(0, 4), (0, 4)])
+
+    def test_a_text_without_words_ends_the_visit_and_not_the_guesser(self):
+        """One such message, and the guesser once refused all its later visitors until somebody started it again."""
+        door = start(SmallToy(2, 1, 1.0), guessing_session)
+        for version in (0, 1):
+            with socket.create_connection(door, timeout=5) as s:
+                receive(s, HEADER.size + HELLO_BYTES)
+                s.sendall(HEADER.pack(TELL, 3, version, 0, 0) + ABOUT.pack(0, 0.0))
+                try:
+                    self.assertEqual(s.recv(1), b"")
+                except ConnectionResetError:
+                    pass
+            with socket.create_connection(door, timeout=5) as s:   # the next guest is served as if nothing had happened
+                receive(s, HEADER.size + HELLO_BYTES)
+                s.sendall(HEADER.pack(TELL, 3, 1, 0, 4) + ABOUT.pack(4, 0.0) + np.array([5, 6, 7, 8], np.int32).tobytes())
+                self.assertEqual(HEADER.unpack(receive(s, HEADER.size)), (GUESS, 0, 1, 4, 1))
+
+    def test_the_end_of_a_good_run_is_no_fault_in_the_guessers_window(self):
+        window = []
+        door = start(SmallToy(2, 1, 1.0, 0.004), guessing_session, window.append)
+        for visit in range(8):
+            guesser = FarGuesser(door)
+            guesser.tell(4, 0, [5, 6, 7, 8], ahead=400, sure=0)
+            time.sleep(0.01 + visit / 1000)   # it is in the middle of its guesses
+            self.assertFalse(guesser.gone)
+            guesser.close()
+        self.assertEqual(len([line for line in window if line.startswith("visit: ")]), 8, window)
+        self.assertEqual([line for line in window if "the visit ended" in line], [])
+
+    def test_a_guesser_that_sends_words_that_do_not_exist(self):
+        """It is dropped like one that went away. A real stage would stop over such a word, and the text with it."""
+        for wrong in (1_000_000_000, 23, -1):
+            door = socket.create_server(("127.0.0.1", 0))
+            self.addCleanup(door.close)
+
+            def session(wrong=wrong, door=door):
+                guest, _ = door.accept()
+                with guest:
+                    send(guest, HELLO, PROTOCOL, 0, 0, b"toy".ljust(HELLO_BYTES, b"\0"))
+                    _, _, version, _, count = HEADER.unpack(receive(guest, HEADER.size))
+                    receive(guest, ABOUT.size + 4 * count)
+                    send(guest, GUESS, version, count, 1, np.array([wrong], np.int32).tobytes())
+                    try:
+                        while guest.recv(4096):
+                            pass
+                    except OSError:
+                        pass
+            threading.Thread(target=session, daemon=True).start()
+            guesser, far = FarGuesser(door.getsockname()), toys(2, 0.002)
+            guesser.words, last = 23, far.pop()
+            chain = Chain([start(far[0])], last, 4096)
+            words, info = generate(chain, [1, 2, 3], 30, small=guesser, copy=0)
+            self.assertEqual((words, info["guessed"], guesser.gone), (plain(toys(2), [1, 2, 3], 30), 0, True))
+            chain.close()
+            guesser.close()
+
+    def test_a_far_machine_cannot_steer_the_terminal(self):
+        one, two = socket.socketpair()
+        with one, two:
+            one.sendall(b"latarnik 9|\x1b]0;owned\x07\x1b[2J\n\xff|end".ljust(HELLO_BYTES, b"\0"))
+            self.assertEqual(label(two), "latarnik 9|?]0;owned??[2J??|end")
+
+    def test_a_far_guesser_hangs_up_on_nonsense(self):
+        good = ABOUT.pack(1, 1.0) + b"\1\0\0\0"
+        for op, position, count, payload in ((TELL, 0, 5000, b""), (TELL, 9, 1, good), (TOKENS, 0, 1, b"\0" * 4), (99, 0, 1, b""), (TELL, 0, 1, ABOUT.pack(50, 1.0) + b"\1\0\0\0")):
+            with socket.create_connection(start(SmallToy(2, 1, 1.0), guessing_session), timeout=5) as s:
+                receive(s, HEADER.size + HELLO_BYTES)
+                s.sendall(HEADER.pack(op, 3, 1, position, count) + payload)
+                s.settimeout(5)
+                try:
+                    self.assertEqual(s.recv(1), b"")
+                except ConnectionResetError:
+                    pass
+
     def test_strangers_cannot_keep_the_owner_waiting(self):
         """A colleague found this: strangers stayed in the queue during a visit, and two of them locked the owner out."""
         where = start(Toy("tokens", "rows"))
@@ -155,6 +314,31 @@ class TestChain(unittest.TestCase):
     def test_settings_at_their_limits(self):
         for settings in (dict(copy=1000, shortest=2), dict(copy=24, shortest=12), dict(copy=64, shortest=1, longest=1)):
             self.check(2, 0, 5, **settings)
+
+    def test_every_stage_reports_its_own_time(self):
+        """The planner compares these times with its plan, so they must belong to the right stage."""
+        class Slow(Toy):
+            def run(self, *a, **k):
+                end = time.perf_counter() + self.ms / 1e3
+                result = super().run(*a, **k)
+                while time.perf_counter() < end:   # sleeping is not exact enough
+                    pass
+                return result
+        for times in ((5, 2), (5, 3, 2), (2, 6, 4)):
+            kinds = [("tokens", "rows")] + [("rows", "rows")] * (len(times) - 2) + [("rows", "scores")]
+            stages = [Slow(*kind) for kind in kinds]
+            for stage, ms in zip(stages, times):
+                stage.ms = ms
+            last = stages.pop()
+            chain = Chain([start(s) for s in stages], last, 4096)
+            for _ in range(2):   # the second text starts counting from zero
+                words, info = generate(chain, [1] * 200, 80, copy=0)
+                self.assertEqual(info["passes"], len(words) - 1)
+                self.assertEqual([n for n, _ in info["stages"]], [79] * len(stages))
+                for ms, (_, got) in zip(times, info["stages"]):
+                    self.assertAlmostEqual(got, ms, delta=0.9)
+                self.assertAlmostEqual(1e3 * info["checking"] / info["passes"], times[-1], delta=0.9)
+            chain.close()
 
     def test_it_says_no_when_the_text_does_not_fit(self):
         far = toys(2)

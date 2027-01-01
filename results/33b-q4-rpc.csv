@@ -1,0 +1,134 @@
+setting,task,round,prompt_tokens,tokens,tokens_per_second,guessed,right,text_fingerprint
+"two machines, split 39/14, plain",code-edit,1,292,128,19.1006,0,0,59bb8b07144c
+"two machines, split 39/14, plain",summary,1,287,128,18.9549,0,0,4a048ce60a2e
+"two machines, split 39/14, plain",story,1,36,128,19.1573,0,0,321f3611af9b
+"two machines, split 39/14, plain",sql-edit,1,226,128,19.0053,0,0,b6642a8a354d
+"two machines, split 39/14, plain",explain,1,50,128,19.0415,0,0,f202d2dc9df8
+"two machines, split 39/14, plain",email,1,54,128,18.8698,0,0,0125d556e08c
+"two machines, split 39/14, plain",plan,1,58,128,18.802,0,0,0dcd9d3d54e8
+"two machines, split 41/12, plain",code-edit,1,292,128,16.4381,0,0,59bb8b07144c
+"two machines, split 41/12, plain",summary,1,287,128,16.3996,0,0,4a048ce60a2e
+"two machines, split 41/12, plain",story,1,36,128,16.4822,0,0,321f3611af9b
+"two machines, split 41/12, plain",sql-edit,1,226,128,16.5374,0,0,b6642a8a354d
+"two machines, split 41/12, plain",explain,1,50,128,16.6477,0,0,cdb523dbce7c
+"two machines, split 41/12, plain",email,1,54,128,16.4816,0,0,0125d556e08c
+"two machines, split 41/12, plain",plan,1,58,128,16.4632,0,0,6caa6b15ad45
+"two machines, split 37/16, plain",code-edit,1,292,128,18.6033,0,0,59bb8b07144c
+"two machines, split 37/16, plain",summary,1,287,128,18.2612,0,0,96a8f5948ca5
+"two machines, split 37/16, plain",story,1,36,128,18.1738,0,0,321f3611af9b
+"two machines, split 37/16, plain",sql-edit,1,226,128,18.8799,0,0,b6642a8a354d
+"two machines, split 37/16, plain",explain,1,50,128,19.2463,0,0,cdb523dbce7c
+"two machines, split 37/16, plain",email,1,54,128,18.7654,0,0,644524fbf788
+"two machines, split 37/16, plain",plan,1,58,128,19.0147,0,0,7ee9b67654e0
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",code-edit,1,291,128,41.9776,207,112,59bb8b07144c
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",summary,1,286,128,16.5297,129,83,4c0c39db6bec
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",story,1,35,128,10.2989,187,63,dd552912e6ae
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",sql-edit,1,225,128,29.6973,303,104,b6642a8a354d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",explain,1,49,128,13.4274,185,75,c4af5546562d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",email,1,53,128,10.7427,189,63,7831be65b322
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",plan,1,57,128,11.0675,247,64,057932e68cf1
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",plan,2,57,128,11.6575,247,64,057932e68cf1
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",email,2,53,128,10.7014,189,63,7831be65b322
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",explain,2,49,128,13.56,185,75,c4af5546562d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",sql-edit,2,225,128,31.3311,303,104,b6642a8a354d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",story,2,35,128,11.4045,187,63,dd552912e6ae
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",summary,2,286,128,16.8154,129,83,4c0c39db6bec
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",code-edit,2,291,128,46.7621,207,112,59bb8b07144c
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",code-edit,3,291,128,46.978,207,112,59bb8b07144c
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",summary,3,286,128,17.1931,129,83,4c0c39db6bec
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",story,3,35,128,11.1958,187,63,dd552912e6ae
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",sql-edit,3,225,128,30.7859,303,104,b6642a8a354d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",explain,3,49,128,13.7865,185,75,c4af5546562d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",email,3,53,128,11.3266,189,63,7831be65b322
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead",plan,3,57,128,11.1859,247,64,057932e68cf1
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",code-edit,1,291,128,33.5454,207,112,59bb8b07144c
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",summary,1,286,128,10.7126,130,82,468b4a9624c4
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",story,1,35,128,6.8762,204,58,2846b7f184ee
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",sql-edit,1,225,128,25.0519,303,104,b6642a8a354d
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",explain,1,49,128,9.493,217,74,c4af5546562d
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",email,1,53,128,7.5237,195,62,0519b1d2c3db
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",plan,1,57,128,7.8357,247,64,057932e68cf1
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",plan,2,57,128,8.0188,247,64,057932e68cf1
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",email,2,53,128,7.6716,195,62,0519b1d2c3db
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",explain,2,49,128,9.7701,217,74,c4af5546562d
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",sql-edit,2,225,128,24.6095,303,104,b6642a8a354d
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",story,2,35,128,7.0943,204,58,2846b7f184ee
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",summary,2,286,128,10.8811,130,82,468b4a9624c4
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",code-edit,2,291,128,35.7058,207,112,59bb8b07144c
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",code-edit,3,291,128,35.9117,207,112,59bb8b07144c
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",summary,3,286,128,10.8041,130,82,468b4a9624c4
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",story,3,35,128,7.1274,204,58,2846b7f184ee
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",sql-edit,3,225,128,24.6146,303,104,b6642a8a354d
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",explain,3,49,128,9.546,217,74,c4af5546562d
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",email,3,53,128,7.5319,195,62,0519b1d2c3db
+"two machines, 37/16, copying n 4 m 32, 3B on C, 3 ahead",plan,3,57,128,7.992,247,64,057932e68cf1
+"two machines, split 39/14, copying n 3 m 64",code-edit,1,291,128,81.4788,281,108,314223f479bc
+"two machines, split 39/14, copying n 3 m 64",summary,1,286,128,18.0448,244,3,4c0c39db6bec
+"two machines, split 39/14, copying n 3 m 64",story,1,35,128,18.5335,61,0,6be23ce53c12
+"two machines, split 39/14, copying n 3 m 64",sql-edit,1,225,128,43.0883,760,97,b6642a8a354d
+"two machines, split 39/14, copying n 3 m 64",explain,1,49,128,19.0147,90,4,37548d2250a0
+"two machines, split 39/14, copying n 3 m 64",email,1,53,128,18.6973,41,1,3268cb248560
+"two machines, split 39/14, copying n 3 m 64",plan,1,57,128,18.7241,123,5,66736f93f0a8
+"two machines, split 39/14, copying n 3 m 64",plan,2,57,128,18.8792,123,5,66736f93f0a8
+"two machines, split 39/14, copying n 3 m 64",email,2,53,128,18.8997,41,1,3268cb248560
+"two machines, split 39/14, copying n 3 m 64",explain,2,49,128,18.9471,90,4,37548d2250a0
+"two machines, split 39/14, copying n 3 m 64",sql-edit,2,225,128,44.2616,760,97,b6642a8a354d
+"two machines, split 39/14, copying n 3 m 64",story,2,35,128,18.497,61,0,6be23ce53c12
+"two machines, split 39/14, copying n 3 m 64",summary,2,286,128,18.0102,244,3,4c0c39db6bec
+"two machines, split 39/14, copying n 3 m 64",code-edit,2,291,128,83.6551,281,108,314223f479bc
+"two machines, split 39/14, copying n 3 m 64",code-edit,3,291,128,85.2494,281,108,314223f479bc
+"two machines, split 39/14, copying n 3 m 64",summary,3,286,128,18.0959,244,3,4c0c39db6bec
+"two machines, split 39/14, copying n 3 m 64",story,3,35,128,18.5928,61,0,6be23ce53c12
+"two machines, split 39/14, copying n 3 m 64",sql-edit,3,225,128,44.4967,760,97,b6642a8a354d
+"two machines, split 39/14, copying n 3 m 64",explain,3,49,128,18.9769,90,4,37548d2250a0
+"two machines, split 39/14, copying n 3 m 64",email,3,53,128,18.7987,41,1,3268cb248560
+"two machines, split 39/14, copying n 3 m 64",plan,3,57,128,19.0365,123,5,66736f93f0a8
+"two machines, split 39/14, plain",code-edit,1,291,128,18.9531,0,0,59bb8b07144c
+"two machines, split 39/14, plain",summary,1,286,128,18.8371,0,0,4c0c39db6bec
+"two machines, split 39/14, plain",story,1,35,128,19.7538,0,0,6be23ce53c12
+"two machines, split 39/14, plain",sql-edit,1,225,128,19.6472,0,0,b6642a8a354d
+"two machines, split 39/14, plain",explain,1,49,128,18.9201,0,0,37548d2250a0
+"two machines, split 39/14, plain",email,1,53,128,19.0304,0,0,3268cb248560
+"two machines, split 39/14, plain",plan,1,57,128,19.0261,0,0,68543d2779dc
+"two machines, split 39/14, plain",plan,2,57,128,18.9909,0,0,68543d2779dc
+"two machines, split 39/14, plain",email,2,53,128,19.2224,0,0,3268cb248560
+"two machines, split 39/14, plain",explain,2,49,128,19.3282,0,0,37548d2250a0
+"two machines, split 39/14, plain",sql-edit,2,225,128,18.9535,0,0,b6642a8a354d
+"two machines, split 39/14, plain",story,2,35,128,18.936,0,0,6be23ce53c12
+"two machines, split 39/14, plain",summary,2,286,128,18.9697,0,0,4c0c39db6bec
+"two machines, split 39/14, plain",code-edit,2,291,128,19.0077,0,0,59bb8b07144c
+"two machines, split 39/14, plain",code-edit,3,291,128,19.4321,0,0,59bb8b07144c
+"two machines, split 39/14, plain",summary,3,286,128,19.2134,0,0,4c0c39db6bec
+"two machines, split 39/14, plain",story,3,35,128,19.4587,0,0,6be23ce53c12
+"two machines, split 39/14, plain",sql-edit,3,225,128,18.9071,0,0,b6642a8a354d
+"two machines, split 39/14, plain",explain,3,49,128,19.0478,0,0,37548d2250a0
+"two machines, split 39/14, plain",email,3,53,128,19.0128,0,0,3268cb248560
+"two machines, split 39/14, plain",plan,3,57,128,19.011,0,0,68543d2779dc
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",code-edit,1,291,128,40.3012,207,112,59bb8b07144c
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",summary,1,286,128,13.7686,80,71,468b4a9624c4
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",story,1,35,128,11.0669,65,47,5d9cf7b6dcea
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",sql-edit,1,225,128,30.4512,303,104,b6642a8a354d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",explain,1,49,128,12.5031,89,53,c4af5546562d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",email,1,53,128,11.4524,73,48,5f1472811afc
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",plan,1,57,128,12.6139,125,54,aa8a62198f35
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",plan,2,57,128,12.5516,125,54,aa8a62198f35
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",email,2,53,128,11.5265,73,48,5f1472811afc
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",explain,2,49,128,12.3369,89,53,c4af5546562d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",sql-edit,2,225,128,31.496,303,104,b6642a8a354d
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",story,2,35,128,11.3965,65,47,5d9cf7b6dcea
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",summary,2,286,128,14.5849,80,71,468b4a9624c4
+"three machines, 37/8/8, copying n 4 m 32, 3B on B, 3 ahead, p-min 0.75",code-edit,2,291,128,46.3289,207,112,59bb8b07144c
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",code-edit,1,291,128,35.7638,195,114,59bb8b07144c
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",summary,1,286,128,15.1133,130,90,c53feb7c343b
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",story,1,35,128,11.3953,100,56,b9a79ea8b7ad
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",sql-edit,1,225,128,31.2687,232,110,b6642a8a354d
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",explain,1,49,128,12.7987,94,64,632ee27c2112
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",email,1,53,128,10.5651,125,55,855a35200a64
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",plan,1,57,128,12.4371,88,60,057932e68cf1
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",plan,2,57,128,12.2532,88,60,057932e68cf1
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",email,2,53,128,10.502,125,55,855a35200a64
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",explain,2,49,128,12.9642,94,64,632ee27c2112
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",sql-edit,2,225,128,31.8557,232,110,b6642a8a354d
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",story,2,35,128,11.1306,100,56,b9a79ea8b7ad
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",summary,2,286,128,17.6561,130,90,c53feb7c343b
+"three machines, 37/8/8, copying n 8 m 32, 3B on B, 6 ahead, p-min 0.65",code-edit,2,291,128,42.5056,195,114,59bb8b07144c

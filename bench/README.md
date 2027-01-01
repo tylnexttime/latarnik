@@ -2,6 +2,10 @@
 
 - `tasks.json`: the seven prompts used in [docs/RESULTS.md](../docs/RESULTS.md). `latarnik bench` runs them plain,
   copying and guessing, in turns, and writes the result file after every run. The full command is in the main README.
+- `tasks-new.json`: the three texts that nobody had used before, for the 68 GB model (section 5 there). Run them with
+  `--tasks bench/tasks-new.json`.
+- `confirm.json`: two of them, for the confirming run that `latarnik plan` prints.
+- `gate.py`: is a stage that was cut from a pattern as fast as one with real weights? See [docs/PLANNING.md](../docs/PLANNING.md).
 - `tasks-long.json`: two long prompts, made from files of this repository.
 - `netbench.py`: round trips and bulk speed between two machines, standard library only. The far side answers anybody who
   uses the allowed address, so let it run for a minute and not for a day.

@@ -1,0 +1,68 @@
+machines,setting,text,round,tokens,tokens_per_second
+A alone,--moe-cache-fit,code-edit,1,128,5.0015
+A alone,--moe-cache-fit,summary,1,128,5.372
+A alone,--moe-cache-fit,story,1,128,12.9723
+A alone,--moe-cache-fit,sql-edit,1,128,5.2646
+A alone,--moe-cache-fit,explain,1,128,9.1695
+A alone,--moe-cache-fit,email,1,128,13.9515
+A alone,--moe-cache-fit,plan,1,128,11.4785
+A alone,--moe-cache-fit,code-edit,2,128,6.6259
+A alone,--moe-cache-fit,summary,2,128,9.5329
+A alone,--moe-cache-fit,story,2,128,13.5729
+A alone,--moe-cache-fit,sql-edit,2,128,7.3555
+A alone,--moe-cache-fit,explain,2,128,9.9681
+A alone,--moe-cache-fit,email,2,128,14.6538
+A alone,--moe-cache-fit,plan,2,128,12.9334
+A alone,by hand,code-edit,1,128,4.2639
+A alone,by hand,summary,1,128,7.364
+A alone,by hand,story,1,128,11.2197
+A alone,by hand,sql-edit,1,128,5.9112
+A alone,by hand,explain,1,128,8.2226
+A alone,by hand,email,1,128,11.9142
+A alone,by hand,plan,1,128,9.4987
+A alone,by hand,code-edit,2,128,5.4617
+A alone,by hand,summary,2,128,7.2567
+A alone,by hand,story,2,128,11.3485
+A alone,by hand,sql-edit,2,128,5.8398
+A alone,by hand,explain,2,128,8.1879
+A alone,by hand,email,2,128,12.1677
+A alone,by hand,plan,2,128,9.4373
+A alone,the values that --moe-cache-fit had chosen,code-edit,1,128,7.8063
+A alone,the values that --moe-cache-fit had chosen,summary,1,128,9.6768
+A alone,the values that --moe-cache-fit had chosen,story,1,128,13.325
+A alone,the values that --moe-cache-fit had chosen,sql-edit,1,128,7.6541
+A alone,the values that --moe-cache-fit had chosen,explain,1,128,9.3715
+A alone,the values that --moe-cache-fit had chosen,email,1,128,13.6782
+A alone,the values that --moe-cache-fit had chosen,plan,1,128,11.8022
+A alone,the values that --moe-cache-fit had chosen,bread,1,128,13.4887
+A alone,the values that --moe-cache-fit had chosen,tides,1,128,18.4005
+A alone,the values that --moe-cache-fit had chosen,queue,1,128,9.7338
+A and B,Latarnik,bread,1,128,19.7246
+A and B,Latarnik,tides,1,128,20.7408
+A and B,Latarnik,queue,1,128,15.1805
+A and B,Latarnik,code-edit,1,128,17.0942
+A and B,Latarnik,summary,1,128,23.873
+A and B,Latarnik,story,1,128,27.3326
+A and B,Latarnik,sql-edit,1,128,21.5646
+A and B,Latarnik,explain,1,128,25.2415
+A and B,Latarnik,email,1,128,25.5231
+A and B,Latarnik,plan,1,128,25.1991
+A and B,Latarnik,code-edit,2,128,29.3253
+A and B,Latarnik,summary,2,128,29.8735
+A and B,Latarnik,story,2,128,27.392
+A and B,Latarnik,sql-edit,2,128,29.1898
+A and B,Latarnik,explain,2,128,30.2466
+A and B,Latarnik,email,2,128,29.1671
+A and B,Latarnik,plan,2,128,27.9973
+A and B,"Latarnik, short test: no RAM store on B, expert cache of 5,000 MiB",code-edit,1,64,12.5349
+A and B,"Latarnik, short test: no RAM store on B, expert cache of 5,000 MiB",story,1,64,13.6209
+A and B,"Latarnik, short test: no RAM store on B, expert cache of 5,000 MiB",code-edit,2,64,29.0833
+A and B,"Latarnik, short test: no RAM store on B, expert cache of 5,000 MiB",story,2,64,31.6914
+A and B,"Latarnik, short test: experts of 10 blocks on the processor of B, 8 threads",code-edit,1,64,19.9561
+A and B,"Latarnik, short test: experts of 10 blocks on the processor of B, 8 threads",story,1,64,20.7289
+A and B,"Latarnik, short test: experts of 10 blocks on the processor of B, 8 threads",code-edit,2,64,28.0929
+A and B,"Latarnik, short test: experts of 10 blocks on the processor of B, 8 threads",story,2,64,27.9378
+A and B,"Latarnik, short test: B as in the other runs",code-edit,1,64,23.338
+A and B,"Latarnik, short test: B as in the other runs",story,1,64,25.7642
+A and B,"Latarnik, short test: B as in the other runs",code-edit,2,64,32.0233
+A and B,"Latarnik, short test: B as in the other runs",story,2,64,33.787
