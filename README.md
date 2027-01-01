@@ -7,7 +7,7 @@ cards ran 2.7 to 3.9 times as fast over two or three machines as on the stronges
 the next words and keeps the truth. The others hold the rest and work on the guesses before anybody knows whether they
 are right.
 
-**Status: 0.1.0, 1 January 2027, a working prototype, one day old.** Measured on one home network with a handful of
+**Status: 0.1.1, 1 January 2027, a working prototype, one day old.** Measured on one home network with a handful of
 models. Read [What it does not do](#what-it-does-not-do) before you build on it.
 
 ## What it showed

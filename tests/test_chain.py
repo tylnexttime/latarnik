@@ -132,6 +132,26 @@ class TestChain(unittest.TestCase):
             stages = 2 + seed % 3
             self.check(stages, 0.002, seed, rate=(0.95, 0.6, 0.1)[seed % 3], ahead=1 + seed % 6, sure=seed % 2, copy=(0, 8, 24)[seed % 3], shortest=2, longest=4)
 
+    def test_strangers_cannot_keep_the_owner_waiting(self):
+        """A colleague found this: strangers stayed in the queue during a visit, and two of them locked the owner out."""
+        where = start(Toy("tokens", "rows"))
+        knock = lambda source: socket.create_connection(where, timeout=5, source_address=(source, 0))
+        with knock("127.0.0.1") as first:
+            receive(first, HEADER.size + HELLO_BYTES)
+            for _ in range(12):   # during the visit
+                with knock("127.0.0.2") as stranger:
+                    stranger.settimeout(5)
+                    try:
+                        self.assertEqual(stranger.recv(1), b"")   # closed at once, without a word
+                    except ConnectionResetError:
+                        pass
+            with knock("127.0.0.1") as second:
+                second.settimeout(0.5)
+                self.assertRaises(socket.timeout, second.recv, 1)   # one visit at a time
+                first.close()
+                second.settimeout(5)
+                self.assertEqual(len(receive(second, HEADER.size + HELLO_BYTES)), HEADER.size + HELLO_BYTES)
+
     def test_settings_at_their_limits(self):
         for settings in (dict(copy=1000, shortest=2), dict(copy=24, shortest=12), dict(copy=64, shortest=1, longest=1)):
             self.check(2, 0, 5, **settings)

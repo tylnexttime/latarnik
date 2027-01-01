@@ -21,20 +21,19 @@ def serve(model, address, allow, seconds, about="", idle=900, say=print, ready=N
         # On Windows SO_REUSEADDR would let a second program take the same port. SO_EXCLUSIVEADDRUSE forbids it.
         door.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
         door.bind(address)
-        door.listen(1)
-        door.settimeout(0.5)
+        door.listen(8)
+        door.settimeout(0.5)   # so that the doorkeeper notices when the door is closed
         say(f"ready on {door.getsockname()[0]}:{door.getsockname()[1]} for {allow}, {about}")
         if ready:
             ready(door.getsockname())
+        guests = queue.Queue(4)   # from the one address that may come in
+        threading.Thread(target=_doorkeeper, args=(door, allow, guests, say), daemon=True).start()
         while time.time() < end:
             try:
-                guest, who = door.accept()
-            except socket.timeout:
+                guest = guests.get(timeout=0.5)
+            except queue.Empty:
                 continue
             with guest:
-                if who[0] != allow:
-                    say(f"refused {who[0]}")
-                    continue
                 guest.settimeout(None)
                 tune(guest)
                 try:
@@ -47,6 +46,30 @@ def serve(model, address, allow, seconds, about="", idle=900, say=print, ready=N
                         guest.shutdown(socket.SHUT_RDWR)   # tells the other side, and wakes our own reader
                     except OSError:
                         pass
+
+
+def _doorkeeper(door, allow, guests, say):
+    """Accept all the time, also during a visit: strangers in the queue could otherwise keep the owner waiting outside."""
+    last = 0
+    while True:
+        try:
+            guest, who = door.accept()
+        except OSError as problem:
+            if door.fileno() < 0:
+                return
+            if not isinstance(problem, socket.timeout):   # one bad call must not end the service
+                time.sleep(0.1)
+            continue
+        if who[0] != allow:
+            guest.close()
+            if time.time() - last > 1:   # somebody who knocks all day must not fill the disk
+                say(f"refused {who[0]}")
+                last = time.time()
+            continue
+        try:
+            guests.put_nowait(guest)
+        except queue.Full:
+            guest.close()
 
 
 def _session(model, guest, end, idle, about, say):
