@@ -1,14 +1,14 @@
 # Results, with every condition
 
-All of this was measured on 1 January 2027. Section 1 comes from the code in this repository (`latarnik bench`). Sections 2, 3
+All of this was measured on 1 January 2027, except the first table of section 5 (2 January, with the commands of 0.2.1). Section 1 comes from the code in this repository (`latarnik bench`). Sections 2, 3
 and 4 were measured earlier that day with the prototype: the same cutting, the same wire and the same guessing rules, before
-the code was rewritten. Section 5 used this repository's code of that evening, before the warm-up was built, through a small script of
+the code was rewritten. The rest of section 5 used this repository's code of that evening, before the warm-up was built, through a small script of
 our own that also switched on one setting of llama.cpp which the commands do not offer.
 
 The raw numbers behind the tables are in [`results/`](../results), the single card's included. Not in the files, and given here
 from our notes: the search for the best number of layers on A, the 19.95 and 20.1 of A alone, the speed through the relay, the
-time of one guess and the search for `--ahead` and `--sure`; in section 5 the cache sizes and the check of the words; and in
-section 6 the share of the trip and the 430 tokens per second. "Tokens per second" counts writing only, without reading the
+time of one guess and the search for `--ahead` and `--sure`; in section 5 the cache sizes, the check of the words, and A's
+times for the warm-up and for each sealed text; and in section 6 the first sealed texts, the share of the trip and the 430 tokens per second. "Tokens per second" counts writing only, without reading the
 prompt: (tokens - 1) / time from the first token to the last. llama.cpp's own figure is counted in the same way. llama.cpp
 counts the output as one more layer, so it speaks of 53 where we say 52 blocks and the output.
 
@@ -240,8 +240,22 @@ about 27 GiB that is read from the disk a few rows at a time. llama.cpp b13880 (
   commands of this version do not offer; without it both laptops together were 6 to 9% slower in a short test on two texts (64 tokens,
   second round). Plain writing: this model cannot take words back, so Latarnik does not guess.
 
-**Texts that nobody had used before** ([bench/tasks-new.json](../bench/tasks-new.json)), one run each. On both sides other texts
-had run just before:
+**New texts with the published program, 0.2.1**, on 2 January 2027 ([bench/tasks-sealed.json](../bench/tasks-sealed.json)). One of us
+wrote three texts and gave the other one only the checksum of the file before the run. `latarnik stage` on A, `latarnik run` on B with
+`--experts-in-ram 16 --expert-cache 4500`, both with the warm-up, without llama.cpp's RAM store. On A it read the experts in 3 seconds; on B
+it had nothing to do, because llama.cpp had read them while loading. Each text once, in this order, after a fresh start, A alone too:
+
+| Text | A alone | A and B | | First word, A and B |
+|---|---|---|---|---|
+| clock | 11.5 | 21.5 | 1.9x | 4.0 s |
+| shelf | 15.5 | 29.3 | 1.9x | 1.4 s |
+| prime | 7.7 | 29.1 | 3.8x | 1.2 s |
+
+A alone had met the three texts once before, in a run that does not count, because a copy was writing to the same drive. Both of us had
+written down about 24 to 29 for all three. Clock stayed under it. By A's own log it worked 7.2 seconds on clock and 3.3 on each of the others. `results/flash-next-sealed.csv` has the numbers.
+
+**New texts without the warm-up**, the evening before ([bench/tasks-new.json](../bench/tasks-new.json)), one run each. On both sides other
+texts had run just before:
 
 | Text | A alone | A and B | |
 |---|---|---|---|
@@ -261,10 +275,10 @@ had run just before:
 | story | 13.6 | 27.4 | 2.0x |
 | email | 14.7 | 29.2 | 2.0x |
 
-The first table is what somebody meets on the first try. The second shows what is possible once all experts are in memory, which A
+The table of the evening before is what somebody meets on the first try without the warm-up. The last one shows what is possible once all experts are in memory, which A
 alone can never reach, because they do not fit there. `results/flash-next.csv` has all runs.
 
-A third series of A alone, just before the three new texts, wrote 7.8 on code-edit, 7.7 on sql-edit and 9.7 on summary, and less than the
+A third series of A alone, just before bread, tides and queue, wrote 7.8 on code-edit, 7.7 on sql-edit and 9.7 on summary, and less than the
 second round on the other four. Against A's best run of each task the factors are 2.0 to 3.8.
 
 We have not tried llama.cpp's own RPC mode on this model, so these tables do not show what Latarnik itself adds.
@@ -275,7 +289,7 @@ streams, 777 of 1,419. Over the two different cards, three of the seven texts we
 model on A. The other four parted once, each time at a place where the whole model's first two words were 0.04 to 0.12 apart.
 
 Two of us had written down before what two machines would do: 12 to 20, 14, and later 10 to 17 tokens per second.
-For the seven tasks in the second round all of that was too low. For the new texts the first guess was about right.
+For the seven tasks in the second round all of that was too low. For bread, tides and queue the first guess was about right.
 
 ## 6. What we got wrong
 
@@ -291,6 +305,13 @@ For the seven tasks in the second round all of that was too low. For the new tex
 - **The first list of architectures that are safe to cut had six names, and two were wrong.** They would have given wrong
   words without an error.
 
+- **The warm-up of 0.2.0 counted the same memory twice.** With an expert cache, llama.cpp has read and pinned the experts by the time the
+  model is loaded. We then asked for the same gigabytes of free RAM again, and gave up. On B that did no harm, because everything was in
+  RAM already. But our tests had used files of a few KB, and nobody had tried it in the situation it was made for. 0.2.1 looks at what is
+  missing.
+- **Our first try with sealed texts tested nothing.** Those were three other texts than the ones in section 5. A ran an older copy than we
+  thought, one that was never published, and it gave up for another reason: it still counted the mapped file as used RAM. They ran at
+  11.7, 12.0 and 22.2 tokens per second, against 10.6, 4.7 and 9.2 on A alone. Now we compare checksums first.
 - **We said that we did not know what RPC mode would do with the 33B.** When we measured it, it was as fast as we are without
   guessing, and faster on code.
 - **A search for better settings once showed 430 tokens per second.** The guesser on the other machine had kept the last text, and

@@ -180,7 +180,8 @@ def load(a, library, path, takes, gives, context=None, experts=True, trial=False
     if cold:
         let_go()
     try:
-        warm(path, cold, ram_mib(), say=lambda text: print(text, file=sys.stderr, flush=True))   # after loading: only now the free RAM is known
+        warm(path, cold, ram_mib(), say=lambda text: print(text, file=sys.stderr, flush=True),   # after loading: only now the free RAM is known
+             pinned=bool(extra.get("expert_cache_mib") and cards and library.new))   # b12994 pins nothing
     except OSError as problem:
         print(f"the warm-up stopped: {problem}", file=sys.stderr)   # it is only a help
     return model
@@ -651,7 +652,7 @@ def parser():
         q.add_argument("--processor", action="store_true", help="run even without a graphics card")
         q.add_argument("--experts-in-ram", type=within(0, 10000, int), default=0, metavar="N", help="models with experts: those of the first N blocks of this stage stay in RAM")
         q.add_argument("--expert-cache", type=within(0, 1 << 30, int), default=0, metavar="MIB", help="graphics memory for the busiest of those experts")
-        q.add_argument("--no-warm-up", action="store_true", help="do not read those experts once at the start; new texts are then slower until their experts are in RAM")
+        q.add_argument("--no-warm-up", action="store_true", help="do not read those experts once at the start; new texts are then slower until their experts are in RAM (with --expert-cache llama.cpp may have read them already)")
 
     def far(q):
         q.add_argument("model", help="the last stage")

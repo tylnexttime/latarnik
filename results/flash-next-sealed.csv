@@ -1,0 +1,7 @@
+machines,text,order,tokens,tokens_per_second,first_word_s
+A alone,clock,1,128,11.5,
+A alone,shelf,2,128,15.5,
+A alone,prime,3,128,7.7,
+A and B,clock,1,128,21.5,4.0
+A and B,shelf,2,128,29.3,1.37
+A and B,prime,3,128,29.1,1.21

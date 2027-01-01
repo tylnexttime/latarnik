@@ -43,7 +43,7 @@ class Machine:
 
 
 class ToyLibrary:
-    name = "ggml toy"
+    name, new = "ggml toy", True
 
     def __init__(self, folder):
         self.machine = MACHINES[folder]
@@ -545,11 +545,12 @@ class TestCommands(unittest.TestCase):
         MACHINES.update(A=Machine(free=5000, rate=1))
         toy_qwen4exp.write("wide.gguf", 12)
         toy_qwen4exp.write("two.gguf", 12, files=2)
-        a = argparse.Namespace(context=1024, threads=4, experts_in_ram=5, expert_cache=0)
-        for path, wanted in (("wide.gguf", True), ("two-00001-of-00002.gguf", False)):
-            with mock.patch("latarnik.warm.warm") as warm, mock.patch("latarnik.warm.let_go") as let_go:
+        for path, no, cache, wanted in (("wide.gguf", False, 0, True), ("wide.gguf", False, 64, True), ("wide.gguf", True, 0, False), ("two-00001-of-00002.gguf", False, 0, False)):
+            a, steps = argparse.Namespace(context=1024, threads=4, experts_in_ram=5, expert_cache=cache, no_warm_up=no), mock.Mock()
+            with mock.patch("latarnik.engine.Model", steps.load), mock.patch("latarnik.warm.warm", steps.warm), mock.patch("latarnik.warm.let_go", steps.let_go):
                 load(a, ToyLibrary("A"), path, "tokens", "scores")
-            self.assertEqual((bool(warm.call_args[0][1]), let_go.call_count), (wanted, wanted))
+            self.assertEqual([c[0] for c in steps.method_calls], ["load", "let_go", "warm"] if wanted else ["load", "warm"])   # llama.cpp may read and pin them itself: look after that
+            self.assertEqual((bool(steps.warm.call_args[0][1]), steps.warm.call_args[1]["pinned"]), (wanted, cache > 0))
 
     def test_several_streams_from_the_pattern_to_a_confirmed_plan(self):
         """qwen4exp, stored in two files: no probe, wider rows, blocks of two kinds, and no way to take back a word."""

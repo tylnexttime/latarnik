@@ -4,7 +4,9 @@
   copying and guessing, in turns, and writes the result file after every run. The full command is in the main README.
 - `tasks-new.json`: the three texts that nobody had used before, for the 68 GB model (section 5 there). Run them with
   `--tasks bench/tasks-new.json`.
-- `confirm.json`: two of them, for the confirming run that `latarnik plan` prints.
+- `tasks-sealed.json`: three more, for the same model with the warm-up. SHA-256 of the file:
+  `e1f35a84a0e0fc25177c36baa927cadeda244a0db8909c6472a1417d6ec32f50`.
+- `confirm.json`: two of the seven, for the confirming run that `latarnik plan` prints.
 - `gate.py`: is a stage that was cut from a pattern as fast as one with real weights? See [docs/PLANNING.md](../docs/PLANNING.md).
 - `tasks-long.json`: two long prompts, made from files of this repository.
 - `netbench.py`: round trips and bulk speed between two machines, standard library only. The far side answers anybody who

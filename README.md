@@ -9,7 +9,7 @@ guesses, was 8 to 28% faster on six of seven tasks and 11% slower on one.**
 the next words and keeps the truth. The others hold the rest and work on the guesses before anybody knows whether they
 are right.
 
-**Status: 0.2.0, 2 January 2027, a working prototype, two days old.** Measured on one home network with a handful of
+**Status: 0.2.1, 2 January 2027, a working prototype, two days old.** Measured on one home network with a handful of
 models. Read [What it does not do](#what-it-does-not-do) before you build on it.
 
 ## What it showed
@@ -59,19 +59,25 @@ second, one run each:
 
 | New text | The strong laptop alone, llama.cpp | Both laptops, Latarnik | |
 |---|---|---|---|
-| bread | 13.5 | 19.7 | 1.5x |
-| tides | 18.4 | 20.7 | 1.1x |
-| queue | 9.7 | 15.2 | 1.6x |
+| clock | 11.5 | 21.5 | 1.9x |
+| shelf | 15.5 | 29.3 | 1.9x |
+| prime | 7.7 | 29.1 | 3.8x |
 
-That is what you meet on the first try: every expert has its place in memory, but gets there only when a text first asks for it.
-Once they are there, both laptops write 27 to 30 tokens per second on any of our seven tasks, and the strong one alone 6.6 to
-14.7 (2.0 to 4.4 times in the same round, 2.0 to 3.8 against its best run). We have not tried llama.cpp's own RPC mode on this model, so
-these tables do not show what Latarnik itself adds.
+One of us wrote [these texts](bench/tasks-sealed.json) and gave the other one only their checksum before the run. The two laptops
+together ran each of them exactly once. The strong laptop alone ran each of them twice, and the second run counts: we threw the first one
+away, because a copy was writing to the same drive. That may flatter it a little.
 
-Version 0.2.0 does not give exactly these numbers. On the second laptop the runs also used a setting of llama.cpp that our commands do
-not offer, its RAM store for experts; without it a short test was 6 to 9% slower. And they came before Latarnik learned to read all
-experts once at the start; we have not measured it with that yet. Cutting this kind of model needs one small [patch](patches) to llama.cpp
-b13880, for every machine but the first: see [docs/DESIGN.md](docs/DESIGN.md).
+Before the first word, Latarnik makes sure that the experts are in RAM. The strong laptop read them in 3 seconds; on the second one
+llama.cpp had read them already while loading. We think that this makes the difference: the evening before, without it, three other new
+texts ran at 15 to 21 tokens per second, 1.1 to 1.6 times the strong laptop alone. But those were other texts, one run each, with a slightly
+different setting. The first text after the start was still slower than the other two. That was clock, whose first word also took 4
+seconds instead of 1.3. The extra time was spent on the strong laptop, and we do not know yet on what.
+
+On our seven tasks, when each text came for the second time, both laptops wrote 27 to 30 tokens per second, and the strong one alone 6.6
+to 14.7 (2.0 to 4.4 times in the same round, 2.0 to 3.8 against its best run). These runs, and those of the evening before, used a setting
+of llama.cpp on the second laptop that our commands do not offer, its RAM store for experts. We have not tried llama.cpp's own RPC mode on
+this model, so these numbers do not show what Latarnik itself adds. Cutting this kind of model needs one small [patch](patches) to
+llama.cpp b13880, for every machine but the first: see [docs/DESIGN.md](docs/DESIGN.md).
 
 **It does not always pay.** A 26B model with experts (11.4 GB) is too big for either 8 GB card. The 8 GB laptop alone, with
 the experts of 12 blocks in RAM, wrote about 47 tokens per second. Together with the GTX 1070 it wrote 42 to 45 with our
@@ -238,9 +244,11 @@ token, and use `--prompt-file`.
 - A model that is stored in several files (`...-00001-of-00002.gguf`): give every command the first one, and keep all of them in
   one folder. Every stage becomes one file, and so does the pattern.
 - Models with experts: `--experts-in-ram N` keeps the experts of a stage's first N blocks in that computer's RAM, and
-  `--expert-cache MIB` gives the busiest of them some graphics memory. Both are llama.cpp's own mechanisms. Before it
-  says `ready`, a stage then reads all those experts once, if the free RAM is large enough (`--no-warm-up` leaves it out): otherwise
-  every new kind of text waits for the disk.
+  `--expert-cache MIB` gives the busiest of them some graphics memory. Both are llama.cpp's own mechanisms. Before a stage
+  says `ready`, and before `run` or `bench` writes, Latarnik looks how much of those experts is not in RAM yet. If something is missing,
+  it reads them all once, or as much of what is missing as there is room for (`--no-warm-up` leaves it out): otherwise every new kind of
+  text waits for the disk. A big copy on the same computer can push them out of RAM again, and nobody tells you: start the stage afresh
+  after it.
 
 ## Safety
 
@@ -275,7 +283,7 @@ And because Latarnik is tied to certain releases, llama.cpp's later security fix
 - One user, one text at a time, greedy choice only. No server, no sampling, no chat.
 - **Only one plan of `latarnik plan` has been confirmed by a real run.** It plans for one graphics card per machine, and for a guesser
   only on the machine you type on.
-- One network, three cards, four models, one day. Your numbers will differ.
+- One network, three cards, four models, two days. Your numbers will differ.
 
 ## What comes next
 

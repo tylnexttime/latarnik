@@ -1,0 +1,5 @@
+{
+ "clock": "The town clock has been seven minutes fast for eighty years and everybody knows it. The council wants to repair it. Write the short speech of the baker who is against it.",
+ "shelf": "I have five boards of 80 cm, one of 120 cm and twelve screws. Describe step by step how to build a small shelf for a narrow hallway, and say what I should buy besides.",
+ "prime": "Write a Python generator that yields the prime numbers one after another without an upper limit, and explain in three sentences why it stays correct."
+}

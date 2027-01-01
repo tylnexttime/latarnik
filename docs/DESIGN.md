@@ -70,11 +70,14 @@ small final mixer. In the stages before the last, both word tables stay in RAM, 
 the scores of one word at a time, because without guessing it never needs more. For a whole batch that would be 485 MiB in the 35B.
 
 *Memory.* Nothing is new here. llama.cpp maps the file, so what stays in RAM (`--experts-in-ram`, the word tables) is read from
-disk when it is first needed (the experts once at the start, if there is room: `warm.py`), and the system may drop it again when
-RAM is short. A stage larger than the RAM therefore runs, but experts that were dropped come from the disk once more, and that
-is slow. The large word table is mapped too, and only the rows that the text needs are read. b13880 also has a RAM tier of its
-own between the expert cache and the file (`moe_cache_host_size`); the commands of this version leave it off. In the 68 GB runs
-([RESULTS.md](RESULTS.md), section 5) the second laptop used it, with 9,000 MiB, and without it a short test was 6 to 9% slower.
+disk when it is first needed (the experts once at the start, as many as there is room for: `warm.py`), and the system may drop it
+again when RAM is short. A stage larger than the RAM therefore runs, but experts that were dropped come from the disk once more, and
+that is slow. With an expert cache, b13880 pins experts in RAM while it loads, from the front of the file and up to half of the RAM
+minus 4 GiB, and the system cannot drop those. If the others are more than 1.2 times the RAM that is then available, it reads them
+past the system's cache of files each time, and the warm-up does not help them. The large word table is mapped too, and only the rows
+that the text needs are read. b13880 also has a RAM tier of its own between the expert cache and the file (`moe_cache_host_size`); the
+commands of this version leave it off. In the 68 GB runs ([RESULTS.md](RESULTS.md), section 5) the second laptop used it, with
+9,000 MiB, and without it a short test was 6 to 9% slower.
 
 *No way back.* A running state cannot be rewound to any earlier word. Between texts everything is forgotten, and that works. But no
 wrong guess can be taken back, so there is no guessing and no copying. (b13880 can keep what it needs for a few steps back,
