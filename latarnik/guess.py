@@ -32,6 +32,37 @@ class Copier:
         return found
 
 
+def copying():
+    """For `write` of part_chain.py: the next word if it can be copied. Make a new one for every text."""
+    copier = Copier()
+
+    def guess(words, rows):
+        copier.learn(words, len(words))
+        return next(iter(copier.guess(words, 1)), None)
+    return guess
+
+
+def copied_or_drafted(copied, drafted):
+    """Copying costs nothing and comes at once, so it goes first. But the drafter must hear of every word."""
+    def guess(words, rows):
+        later, now = drafted(words, rows), copied(words, rows)
+        return later if now is None else now
+    return guess
+
+
+def spoiled(guess, every, known):
+    """For tests: every so many words a guess that is as good as surely wrong, also where there was none. `known`: how many words the model knows."""
+    asked = 0
+
+    def worse(words, rows):
+        nonlocal asked
+        asked, found = asked + 1, guess(words, rows)
+        if asked % every:
+            return found
+        return ((found if isinstance(found, int) else words[-1]) + 1) % known
+    return worse
+
+
 class SmallModel:
     """A small model that knows the same words."""
 

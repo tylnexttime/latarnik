@@ -450,7 +450,7 @@ class TestCommands(unittest.TestCase):
 
     def test_a_far_guesser_is_in_no_plan(self):
         """A cut that is faster without guesses says nothing about writing with them. So when that guesser helps, there is no advice about the cut."""
-        slow_c, where = ([37, 45], (28.0, 30.0, 10.0, 3.1)), "192.0.2.9:50100"   # C turns out slow, so for plain writing another cut is better
+        slow_c, where = ([37, 45], (28.0, 30.0, 10.0, 3.1)), "192.0.2.9:45100"   # C turns out slow, so for plain writing another cut is better
         text = self.confirmed(*slow_c, dict(plain=(14, 14), copying=(14, 14), guessing=(14, 14)), far_guesser=where)
         self.assertIn("It is a proposal again, in plan.2.json", text)
         self.assertIn("without guessing, and this run wrote 14.1", text)

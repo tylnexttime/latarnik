@@ -23,6 +23,10 @@ START = 256   # words that are read before the clock runs; then one word at a ti
 
 # --- this machine (after Marian's machine.py) ----------------------------------------------------------------------------
 
+class _Memory(C.Structure):   # as Windows describes it
+    _fields_ = [("length", C.c_ulong), ("load", C.c_ulong)] + [(n, C.c_ulonglong) for n in ("total", "free", "a", "b", "c", "d", "e")]
+
+
 def nvidia_smi(query):
     """[[value, ...] per card], or [] without that program."""
     exe = shutil.which("nvidia-smi")
@@ -39,10 +43,7 @@ def ram_mib():
         with open("/proc/meminfo", encoding="ascii") as f:
             info = dict(line.split(":", 1) for line in f)
         return int(info["MemAvailable"].split()[0]) >> 10
-
-    class Status(C.Structure):
-        _fields_ = [("length", C.c_ulong), ("load", C.c_ulong)] + [(n, C.c_ulonglong) for n in ("total", "free", "a", "b", "c", "d", "e")]
-    status = Status(length=C.sizeof(Status))
+    status = _Memory(length=C.sizeof(_Memory))
     C.windll.kernel32.GlobalMemoryStatusEx(C.byref(status))
     return status.free >> 20
 

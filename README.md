@@ -1,28 +1,114 @@
 # Latarnik
 
-**One language model over several machines on an ordinary home network. A dense 33B that fits on none of our graphics
-cards ran 2.8 to 4.4 times as fast as on the strongest card alone. Most of that comes from using a second card at all, which
-llama.cpp's own RPC mode does too. Against RPC at its best setting for each task, Latarnik, with an old third machine that only
-guesses, was 8 to 28% faster on six of seven tasks and 11% slower on one.**
+**One language model over several ordinary computers at home.** Latarnik cuts a model that is too large for one machine, gives every machine a
+part, and lets the machines work at the same time: while one still checks a word, another already computes the next one, which somebody has
+guessed. It is a small Python program on top of the official llama.cpp library, for NVIDIA cards and an ordinary network cable.
 
-*Latarnik* is Polish for a lighthouse keeper. One machine keeps the light: it holds the last part of the model, guesses
-the next words and keeps the truth. The others hold the rest and work on the guesses before anybody knows whether they
-are right.
+*Latarnik* is Polish for a lighthouse keeper. One machine keeps the light: it holds the last part of the model and keeps the truth. The
+others hold the rest and work on guesses before anybody knows whether they are right.
 
-**Status: 0.2.1, 2 January 2027, a working prototype, two days old.** Measured on one home network with a handful of
-models. Read [What it does not do](#what-it-does-not-do) before you build on it.
+Our strongest results, in words (tokens) per second while writing, each beside **our strongest laptop alone at its best with llama.cpp** (for other engines
+see [below](#other-models-and-where-it-does-not-pay)):
+
+| Model | That laptop alone | Several machines | |
+|---|---|---|---|
+| **A 33B that fits on none of our cards:** Nanbeige4.3-33B, 20.8 GB, dense, seven tasks | 7.0 to 7.1; 11.7 and 26.4 on two editing tasks (mean of two runs, the better of two settings) | three: 20.6 to 24.4; 51.5 and 74.3 (median of three) | 2.8x to 4.4x |
+| **DeepSeek-V4.1-Flash, the 2-bit edition:** 139 GB and a lookup table of 135 GB, four short texts | 4.8 to 5.7 (the best of three runs; the other two gave 3.7 to 5.2) | three, and the third one only guesses: 10.4 to 11.2 (mean of two rounds); two without guesses: 6.7 to 7.5 | 1.9x to 2.3x; two: 1.3x to 1.4x |
+| **The same model, the 4-bit edition:** 433 GB with the table | 2.0 to 2.4 (the best of four rounds) | two: 3.0 to 3.4 (mean of two rounds) | 1.4x to 1.5x |
+
+For DeepSeek at 2 bits we did not search for a better setting of the laptop alone, and half of the blocks lay on its slower SSD. So these factors are upper limits.
+
+**Words used here.** A *block* is one layer of the model. Some models have *experts*: many small networks in every block, of which each word uses only a few. A *dense* model
+has none. *DSpark* is a small model that the makers of DeepSeek trained to guess its next words.
+
+- **The machines:** a laptop with an RTX 4090 Laptop GPU (16 GB), a laptop with an 8 GB card, and an old desktop (processor from 2012) with a GTX 1070 that holds
+  no block of the model and only guesses. 1 Gbps between them.
+- **On the 33B most of the gain comes from using a second card at all**, which llama.cpp's own RPC mode does too. Against RPC at its best setting for each
+  task Latarnik was 8 to 28% faster on six of seven tasks and 11% slower on one. We have not tried RPC on DeepSeek.
+- **For DeepSeek both sides run with the same [patch](patches/README.md)**, which takes away a brake that we found in Windows. Without it the laptop alone wrote
+  2.6 to 3.3 at 2 bits. It gained nothing from guessing: at 2 bits, with free guesses as often right as DSpark's, it stayed below its own best on all four
+  texts (one run).
+
+**Status: 0.3.0, 2 January 2027, a working prototype, two days old.** Measured on one home network, mostly with short texts and one to three runs per number, and with no test
+of how good the answers are. 0.3.0 joins two lines of the program that were measured apart. After that, 0.3.0 itself wrote five short texts twice with the real 2-bit
+DeepSeek over both laptops: the scores were the same as before to the last bit (266 of 266 places, both times), and the speed was the same within chance
+([step 24](docs/DEEPSEEK.md#step-24-version-030-itself)). In the joined program the drafter has run on a card with a toy model only, and stages have not run again with a
+real model. Read [What it does not do](#what-it-does-not-do) before you build on it.
+
+## Two ways to use it. Which one do I need?
+
+| | Stages | Files of one block |
+|---|---|---|
+| For | most models: `llama`, `qwen3`, `gemma4`, and with conditions `qwen3moe` and `qwen4exp` | DeepSeek-V4.1 only |
+| When | the model fits into the memory of all machines together | it does not, and most of it stays on the SSDs |
+| Commands | `info` `slice` `stage` `run` `bench` `verify`, and to find the cut `pattern` `measure` `plan` | `blocks` `check` `share` `part` `hold` `write` `reference` `compare` |
+| Who guesses | copying, and a small model: `--guesser`, or `guesser` on another machine | copying, and DSpark: `drafter` on another machine |
+| llama.cpp | official release b12994 or b13880 | official release b13880; on Windows our patch makes it faster |
+| The whole guide | [docs/STAGES.md](docs/STAGES.md) | [docs/BLOCKS.md](docs/BLOCKS.md) |
+
+The two do not mix: files and commands of one way are of no use in the other.
+
+## Start
+
+**On every machine:** Python 3.10 or newer, this repository, and the same llama.cpp release. [Step 1 of the guide](docs/STAGES.md#step-1-install-on-both) says which
+archives of llama.cpp your card needs.
+
+```
+git clone https://github.com/tylnexttime/latarnik
+cd latarnik
+pip install -e .
+```
+
+In the lines below `ENGINE` is the folder with llama.cpp, FAR is the machine with the stronger card and the first blocks, and NEAR is the one you type on. NEAR opens
+every connection, so **FAR needs one open port, for NEAR only**: [step 3 of the guide](docs/STAGES.md#step-3-open-one-port). Replace the addresses by your own.
+
+### A model cut into stages
+
+With [Nanbeige4.3-33B](https://huggingface.co/bartowski/Nanbeige_Nanbeige4.3-33B-GGUF) and its small guesser
+[Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF). Cut it on NEAR, and copy the first stage from the folder `parts` to FAR:
+
+```
+latarnik info Nanbeige_Nanbeige4.3-33B-Q3_K_M.gguf
+latarnik slice Nanbeige_Nanbeige4.3-33B-Q3_K_M.gguf --at 49 --out parts
+```
+
+On FAR, and when it says `ready`, on NEAR:
+
+```
+latarnik stage Nanbeige_Nanbeige4.3-33B-Q3_K_M.stage1of2.gguf --engine ENGINE --listen 192.0.2.10:45100 --allow 192.0.2.20 --context 2048
+latarnik run parts/Nanbeige_Nanbeige4.3-33B-Q3_K_M.stage2of2.gguf --engine ENGINE --stage 192.0.2.10:45100 --guesser Nanbeige4.3-3B-Q4_K_M.gguf --context 2048 --template chatml-no-think --prompt "Why does a lighthouse turn?"
+```
+
+The cut at 49 fits a 16 GB and an 8 GB card. For yours, let the machines measure it: [docs/PLANNING.md](docs/PLANNING.md).
+
+### DeepSeek-V4.1 in files of one block
+
+Much larger downloads ([which files](docs/BLOCKS.md#what-you-need)), and hard work for your SSDs: **watch their temperature**. MODEL is the 2-bit edition in five files, and
+TABLE.gguf is the lookup table. We took the one of the 4-bit edition (its third file, 135 GB); the 2-bit edition has one of its own, 110.6 GB, which we have not
+tried. Make the files of each machine's blocks (0-19 for FAR, 20-39 for NEAR), and check them:
+
+```
+latarnik blocks MODEL-00001-of-00005.gguf --out BLOCKS --blocks 0-19
+latarnik check BLOCKS
+```
+
+On FAR, and when it says `ready`, on NEAR:
+
+```
+latarnik hold BLOCKS 0-19 --engine ENGINE --engram TABLE.gguf --expert-cache 9000 --expert-ram 14336 --batch 3 --listen 192.0.2.10:45100 --allow 192.0.2.20
+latarnik write BLOCKS --far 192.0.2.10:45100 --here 20-39 --engine ENGINE --expert-cache 3600 --expert-ram 14336 --batch 3 --template deepseek
+```
+
+These sizes are for the 2-bit edition, a 16 GB and an 8 GB card, and 32 GB RAM in each machine. [docs/BLOCKS.md](docs/BLOCKS.md) has those for 4 bits, the third
+machine that guesses, the patch for Windows, and how to find out whether the words are right.
 
 ## What it showed
 
-A 33B model of 20.8 GB (Nanbeige4.3-33B, Q4_K_M, dense) fits on none of our three graphics cards. On the strongest one alone,
-an RTX 4090 Laptop with 16 GB, eleven of its layers have to run on the processor, and the card waits for them. We gave that
-part, and five layers more, to a second laptop with an 8 GB card over an ordinary 1 Gbps cable. A third machine, a desktop with
-a GTX 1070 from 2016, holds nothing of the model. It runs a small one (3B) that guesses the next words, all the time and without
-being asked.
+### The 33B on three machines
 
-Tokens per second, 128 tokens out, greedy, seven tasks ([bench/tasks.json](bench/tasks.json)):
+Nanbeige4.3-33B, Q4_K_M, 20.8 GB, 128 tokens out, always the best word, [seven tasks](bench/tasks.json). Tokens per second:
 
-| Task | Best single card | llama.cpp RPC, best of eight settings | Latarnik, one setting | Against the card | Against RPC |
+| Task | The strong laptop alone, best setting | llama.cpp RPC, best of eight settings | Latarnik, one setting | Against the laptop | Against RPC |
 |---|---|---|---|---|---|
 | code-edit | 26.4 | **83.7** | 74.3 | 2.8x | -11% |
 | sql-edit | 11.7 | 44.3 | **51.5** | 4.4x | +16% |
@@ -32,294 +118,202 @@ Tokens per second, 128 tokens out, greedy, seven tasks ([bench/tasks.json](bench
 | email | 7.1 | 19.0 | **20.6** | 2.9x | +8% |
 | story | 7.1 | 19.3 | **21.2** | 3.0x | +10% |
 
-- **The single card** was measured by a colleague on their own machine: first a search for the best number of layers on the card,
-  then plain writing and one copying setting, two runs per task; the better one counts. The small model was not tried there, because
-  the card had no room for it.
-- **RPC**, eight settings. Four ran on the same two laptops without the small model. Four had it: in three of them it sat on the second
-  laptop, and the GTX 1070 had to take 8 layers of the big model to make room; in one it sat on the GTX 1070. Per task its best setting
-  counts. That was always one on two machines without the small model: with it RPC became slower (7 to 11 on a story), because there
-  every machine waits for every guess. On code-edit it was faster than we are. It copies up to 64 tokens at a time and we copy 24, which
-  may be one reason; we have not tried 64. In those runs it also wrote another text than in its plain runs.
-- **Latarnik:** medians of three runs, one setting for everything. Without any guessing it writes 18.5 to 18.6 tokens per second
-  here, and RPC 19.0 to 19.3.
-- **An old card as a calculator:** when the GTX 1070 held eight blocks instead, and the small model moved to the second laptop,
-  plain writing fell to 16, and five of the seven tasks were slower than in the table.
+Without guessing Latarnik writes 18.5 to 18.6 here and RPC 19.0 to 19.3. When the GTX 1070 computed eight blocks instead of guessing, plain writing fell to 16. [Section 1 of
+docs/RESULTS.md](docs/RESULTS.md#1-a-33b-of-208-gb-on-one-two-and-three-machines) has the conditions of all three sides.
 
-**The smaller version of the same model** (Q3_K_M, 15.9 GB) nearly fits on the strong card. There two machines were 1.08 to
-1.72 times as fast as that card alone.
+### DeepSeek-V4.1-Flash, 2 bits
 
-**A 4B model that fits on one card** ran on another pair, the 8 GB laptop and the GTX 1070. That pair was 19% faster than the
-8 GB laptop alone on code, about equal on a summary, and 17% *slower* on a story. (The laptop alone was tried with only three
-settings.) So, for the dense models we tried: the less the model fits, the more another machine brings.
+64 words out, always the best word, all rows with the same patch. Words per second:
 
-**A 68 GB model with experts on two laptops.** Qwen3.8-Flash-Next (the Swift 1.5 edition, IQ2_XS) fits neither into the memory of
-the RTX 4090 laptop nor into that of the second one. Cut after 32 of its 48 blocks, all its experts have room in the memory of both
-together. Only its large word table is still read from the disk, a few rows at a time. Plain writing, no guessing, tokens per
-second, one run each:
+| | Sea | Python | Cable | Lighthouse | Runs |
+|---|---|---|---|---|---|
+| **The strong laptop alone: the bar** | 5.34 | 4.76 | 5.52 | 5.69 | the best of three |
+| the same with free guesses, as often right as DSpark's | 4.45 | 4.72 | 5.04 | 5.27 | one |
+| Two laptops, no guesses | 7.49 | 6.70 | 7.09 | 7.47 | mean of two |
+| **Two laptops, and the GTX 1070 guesses with DSpark** | 10.74 | 10.75 | 10.44 | 11.15 | mean of two |
+| three machines against the bar | 2.0x | 2.3x | 1.9x | 2.0x | |
 
-| New text | The strong laptop alone, llama.cpp | Both laptops, Latarnik | |
+69% of DSpark's guesses were right on five short texts, 87 of 123 after a text of 889 words, and only 30 of 61 after its first 490 words. The scores of every word were the same as
+without guesses, to the last bit, at 2,588 of 2,588 places (204 of them at 4 bits). At 4 bits we broke off guessing, because an SSD reached 86 degrees Celsius in four minutes. Even
+without guessing the same SSD went from 53 to 80 degrees in five minutes at 4 bits.
+
+Whether the words are those of the whole model we checked by their scores. With the cut of this table both checks passed our own rule, and with another cut three did not. The 4-bit row
+at the top of this page uses that other cut: its one check found the same best word at 64 of 64 places, but it did not pass our rule, and it was made with another batch size.
+[docs/DEEPSEEK.md](docs/DEEPSEEK.md) has all 24 steps, and what went wrong.
+
+**A brake in Windows.** Reading a file past the system's cache takes 1.5 to 2.4 times as long while the same file is also mapped into memory, measured on three NVMe drives in two
+Windows 11 laptops, not more. llama.cpp does both with such models. Our patch releases the mapping and closes the files, and it made one laptop 1.7 to 1.8 times as fast at 2 bits (one
+run each way). You can [measure it on yours](bench/windows-mapping/README.md).
+
+**Reading a long text is slow in 0.3.0.** It reads three words at a time, and for each of them the experts come from the SSDs: 889 words took two laptops 45.6 seconds before the
+first word of the answer (one run, with the patch). The cure is known and comes with the next version: pieces of 512 to 2,048 words, because then every expert is fetched at most once
+per piece. First measurements with the code of that version, one run each:
+
+| Who reads what in large pieces | Read in | Words per second | Every word read by every block? |
 |---|---|---|---|
-| clock | 11.5 | 21.5 | 1.9x |
-| shelf | 15.5 | 29.3 | 1.9x |
-| prime | 7.7 | 29.1 | 3.8x |
+| two laptops, the 889 words | 21.8 s | 41 | yes |
+| the strong laptop alone, the same words | 27.5 s | 32 | yes |
+| two laptops, a story of 7,590 words | 69.0 s | 110 | yes |
+| the strong laptop alone, the same story | 75.1 s | 101 | no, the later blocks read only the last 128 words of each piece |
 
-One of us wrote [these texts](bench/tasks-sealed.json) and gave the other one only their checksum before the run. The two laptops
-together ran each of them exactly once. The strong laptop alone ran each of them twice, and the second run counts: we threw the first one
-away, because a copy was writing to the same drive. That may flatter it a little.
+The shortcut in the last row is an approximation that the makers of the model use too. Large pieces change the scores a little, and at two places more than our own rule allows
+([step 23](docs/DEEPSEEK.md#step-23-a-long-text-beyond-512-words)). Writing became slower: after the 889 words two laptops wrote 6.17 words per second in place of 7.70, because the
+large pieces take room from the experts on the card. The strong laptop alone wrote 3.7 after the story and 4.8 to 5.7 after short questions, and we have not separated the effect of the
+long text from that of the smaller room for experts.
 
-Before the first word, Latarnik makes sure that the experts are in RAM. The strong laptop read them in 3 seconds; on the second one
-llama.cpp had read them already while loading. We think that this makes the difference: the evening before, without it, three other new
-texts ran at 15 to 21 tokens per second, 1.1 to 1.6 times the strong laptop alone. But those were other texts, one run each, with a slightly
-different setting. The first text after the start was still slower than the other two. That was clock, whose first word also took 4
-seconds instead of 1.3. The extra time was spent on the strong laptop, and we do not know yet on what.
+**The colleague's picture for it: a clinic with 40 floors.** Alder's colleague told it to Chris to explain the large pieces. "Before" is how 0.3.0 still reads, "now" comes with the next version, and the
+last paragraph is true of both:
 
-On our seven tasks, when each text came for the second time, both laptops wrote 27 to 30 tokens per second, and the strong one alone 6.6
-to 14.7 (2.0 to 4.4 times in the same round, 2.0 to 3.8 against its best run). These runs, and those of the evening before, used a setting
-of llama.cpp on the second laptop that our commands do not offer, its RAM store for experts. We have not tried llama.cpp's own RPC mode on
-this model, so these numbers do not show what Latarnik itself adds. Cutting this kind of model needs one small [patch](patches) to
-llama.cpp b13880, for every machine but the first: see [docs/DESIGN.md](docs/DESIGN.md).
+> Picture a huge clinic with 40 floors. Each floor has 384 specialists, and every word of the text has to visit 6 of them on each floor. But the building is far too small: most specialists
+> live out of town (on the SSD) and have to be fetched by bus.
+>
+> Before, we sent in three patients at a time. Three words went through all 40 floors, and the buses fetched their specialists. Then the next three came, and often the same specialists had
+> to be fetched again, because there had been no room for them to stay.
+>
+> Now a thousand patients come at once. They all go to the first floor together. Each specialist needed there is fetched once, sees all their patients, and makes room for the next. Then
+> everybody moves up to the second floor. So the buses drive far less, and they are always full. That is why long texts gain the most: the number of trips hardly grows with the number of
+> patients.
+>
+> Why does this not speed up writing? When the model reads, all the patients are already in the waiting room. When it writes, the next one does not exist until the last one is finished.
+> That is why we guess the next word there.
 
-**It does not always pay.** A 26B model with experts (11.4 GB) is too big for either 8 GB card. The 8 GB laptop alone, with
-the experts of 12 blocks in RAM, wrote about 47 tokens per second. Together with the GTX 1070 it wrote 42 to 45 with our
-prototype, without guessing, and about 50 with llama.cpp's own RPC mode.
+The story is [The Light-house Keeper of Aspinwall](https://www.gutenberg.org/ebooks/5659) by Henryk Sienkiewicz, translated by Jeremiah Curtin (1893). Its Polish title is *Latarnik*,
+and it gave this project its name.
 
-**On that pair and the 4B model** Latarnik was 8 to 18% faster than RPC on four tasks, equal on one, and 6 to 7% slower on two.
-Without any guessing RPC was faster there, about 65 against 52 tokens per second.
+**Others do this on one computer.** [Magnitude](https://github.com/magnitudedev/magnitude) (Apache-2.0) and [Strata](https://github.com/Niko1221/Strata) (MIT) are engines for one
+machine whose models lie on an SSD. Magnitude [says](https://magnitude.dev/benchmarks) that it reads DeepSeek-V4.1-Flash at 2 bits with 132 words per second and writes 6, with a 12 GB
+card and 32 GB of RAM. With a 24 GB card and 64 GB of RAM it names 293 and 15, more than our three machines write. For Qwen3.8-Flash-Next at 2 bits it says that it writes 28 with the
+12 GB card, about what our two laptops do. All of that is with a prompt of about 4,000 words and with guessing on.
 
-[docs/RESULTS.md](docs/RESULTS.md) has every condition, the places where the two sides differ, and what we got wrong.
+We measured Strata in October and November 2026, when it was an engine built for this very model (its page now names DeepSeek V4.1 and others too). On our strong laptop alone, with the
+same file of Swift 1.5 (Qwen3.8-Flash-Next, 68 GB) that our two laptops run, it wrote **19 to 36 words per second, depending on the day** (medians of short answers; the same version 33 to 36 on one
+day and 19 on another), and 14 to 29 in its longer test. **That is about as fast as our two laptops: faster on one day, slower on another.** By default it leaves out some experts that are not in
+memory, so its text is not exactly the model's, and the prompts were others than ours. On the 8 GB laptop alone it wrote 12 (median of three, 9.5 to 12.5), with the same default: another machine,
+another and smaller file of Qwen3.8-Flash-Next (58.5 GB) and other questions, so the two numbers do not compare. We have not measured it on DeepSeek, and Magnitude not at all.
+**If you have one computer, look at them first.** For this DeepSeek file Strata recommends a card with 24 GB or more and at least 128 GB of RAM. **Get Strata only from the GitHub page linked here:** its makers say
+that it has no download website, and that lookalike sites were reported to spread malware.
 
-In this project a **word** means a token, and a **block** is what llama.cpp calls a layer.
+### Other models, and where it does not pay
+
+| Model | One machine | Several machines | |
+|---|---|---|---|
+| the same 33B at 15.9 GB, which nearly fits | 23.1 to 96.5 | two laptops: 25.1 to 122.5 | 1.08x to 1.72x |
+| Swift 1.5 by UkisAI, a fine-tune of Qwen3.8-Flash-Next, 68 GB, with experts, three new texts, one run | 7.7 to 15.5 | two laptops: 21.5 to 29.3 | 1.9x to 3.8x against llama.cpp alone, perhaps too kind to us: measured before we knew the brake in Windows. **Strata alone wrote 19 to 36, depending on the day: against the best engine we have shown no gain here** |
+| a 4B that fits on one card | 139, 73 and 80 on code, summary, story | the 8 GB laptop and the GTX 1070 | +19%, -3%, **-17%** |
+| a 26B with experts, 11.4 GB | 46.6 on the 8 GB laptop | with the GTX 1070, no guessing: 42.0 to 45.2; RPC 49.6 and 50.1 | **no gain** |
+
+**The factor for Swift 1.5 holds for these three texts only.** On other texts the same laptop alone wrote up to 18.4 with llama.cpp, where the two laptops together wrote 20.7. An older patched llama.cpp
+of ours (Marian, October 2026), which keeps experts in RAM and reads the others past the system's cache, wrote 9.9 to 19.3 there on eight short prompts.
+
+So: the less a model fits, the more another machine brings. Conditions, and llama.cpp's RPC mode on the 4B, are in [docs/RESULTS.md](docs/RESULTS.md).
 
 ## How it works
 
-1. **Cut.** `latarnik slice` writes a GGUF file into stages. Every machine gets only its own part.
-2. **Overlap.** In a plain split the machines take turns, and each waits for the others. Here the last stage sends guessed
-   words ahead, so the first stage works on the next words while the last one still checks the earlier ones.
-3. **Guess.** Two guessers: one copies when the text repeats itself, the other is an optional small model with the same
-   vocabulary, on the same machine or on one of its own. It stops as soon as it is not sure.
-4. **Nobody waits for a full tray.** A word is sent as soon as it is known or guessed. Every stage takes whatever has
-   arrived as one batch.
-5. **Forget.** When a guess is wrong, one number on the wire (the epoch) makes all later guesses void, and every stage
-   forgets them.
+1. **Cut.** Every machine gets only its own blocks. What passes between two machines is small: 82 to 86 KB per word for DeepSeek, under a millisecond on the cable.
+2. **Overlap.** In a plain split the machines take turns, and each waits for the others. Here the first machine works on the next word while the last one still
+   checks the earlier ones.
+3. **Guess.** Somebody must guess that next word: by copying, when the text repeats itself, or with a small model, on the same machine or on an old one that is too slow to compute.
+4. **Forget.** When a guess is wrong, one number on the wire (the epoch) makes all later guesses void, and every machine forgets them. With DeepSeek
+   a wrong guess cost us no time on four short texts at 2 bits, because the first machine would only have waited. On one longer text it was 6% slower, one run each, which may be
+   chance. And it makes the SSD work more.
 
-The big model checks every guess, so every word that is written is its own choice. But graphics cards round a little
-differently when they compute several words at once, and probably also from one card to another. Where two words score almost
-the same, the text can take another turn. In the table above that happened in 7 of 21 texts, and two runs of the same task were
-not always identical.
-llama.cpp's own speculation does this too. [docs/DESIGN.md](docs/DESIGN.md) explains the details.
+With stages many guessed words are on the way at once. With DeepSeek it is one, because llama.cpp can take back only one batch of this model.
 
-## Try it
-
-Two computers on one cable network, both with an NVIDIA card. We call them
-
-- **FAR**: the one with the stronger card. It holds the first and larger part of the model and waits.
-- **NEAR**: the one you type on. It holds the last part and the guesser, and opens every connection.
-
-**1. Install on both.** Python 3.9 or newer, then:
-
-```
-git clone https://github.com/tylnexttime/latarnik
-cd latarnik
-pip install -e .
-```
-
-On Linux make a virtual environment first, because Debian and Ubuntu do not let pip install into the system's Python:
-`python3 -m venv .venv && . .venv/bin/activate` (on Ubuntu you may need `sudo apt install python3-venv`). Activate it again in
-every new terminal.
-
-You also need the official llama.cpp release [b12994](https://github.com/ggml-org/llama.cpp/releases/tag/b12994) or
-[b13880](https://github.com/ggml-org/llama.cpp/releases/tag/b13880), the same one on both. No other release: the order of
-llama.cpp's settings changes, and Latarnik stops when it does not know it. Two archives are needed each time. Their files
-must end up in **one** folder (on Linux they unpack into two: move the `libcu*` files next to `libggml-cuda.so`).
-
-| Card | Windows | Linux |
-|---|---|---|
-| GTX 10 series | `llama-b12994-bin-win-cuda-12.4-x64.zip` and `cudart-llama-bin-win-cuda-12.4-x64.zip` | `llama-b12994-bin-ubuntu-cuda-12.8-x64.tar.gz` and `cudart-llama-b12994-bin-ubuntu-cuda-12.8-x64.tar.gz` |
-| RTX 20 to 40 | either | either |
-| RTX 50 | the same names with `13.5` | the same, or with `13.5` |
-
-The Linux archives are built on Ubuntu 24.04, so you need that or something newer.
-
-If a command says that `latarnik` is not known, write `python -m latarnik` instead.
-
-**2. Get a model and cut it** (on either computer). Ours are
-[Nanbeige4.3-33B](https://huggingface.co/bartowski/Nanbeige_Nanbeige4.3-33B-GGUF) (`Q3_K_M` is 15.9 GB, `Q4_K_M` 20.8 GB; the
-names there begin with `Nanbeige_`) and its small guesser
-[Nanbeige4.3-3B](https://huggingface.co/Nanbeige/Nanbeige4.3-3B-GGUF) (`Q4_K_M`, 2.8 GB, for NEAR only).
-
-*Where to cut?* We recommend that you let the machines measure it. In this example NEAR has the model. On NEAR, type every line in the
-repository folder, with both model files in it: the last line that the planner prints also needs `bench/confirm.json` from there. Begin
-with the model's pattern, a small file with its shape and almost none of its weights, and copy that to FAR:
-
-```
-latarnik pattern Nanbeige_Nanbeige4.3-33B-Q3_K_M.gguf
-```
-
-Let each computer try a few stages on its own card, the first line on FAR and the second on NEAR:
-
-```
-latarnik measure Nanbeige_Nanbeige4.3-33B-Q3_K_M.pattern.gguf --engine C:\llama-b12994 --context 2048 --out FAR.json
-latarnik measure Nanbeige_Nanbeige4.3-33B-Q3_K_M.gguf --last --guesser Nanbeige4.3-3B-Q4_K_M.gguf --engine C:\llama-b12994 --context 2048 --out NEAR.json
-```
-
-Bring `FAR.json` to NEAR, and plan there:
-
-```
-latarnik plan Nanbeige_Nanbeige4.3-33B-Q3_K_M.gguf FAR.json NEAR.json --address FAR=192.0.2.10 --address NEAR=192.0.2.20
-```
-
-This proposes a cut and prints every line to type from here on: `slice`, `stage`, and a short run that compares the plan with what
-really happens and ends with a line like the one in step 5. You still have to open the port first (step 3).
-[docs/PLANNING.md](docs/PLANNING.md) shows how to read a plan. **The planner is new.** For two of our recorded runs it said 7% too
-little. One plan has been confirmed by a real run so far: it promised 14.7 tokens per second on three machines, and they wrote 15.0. So believe the run, and not the
-plan.
-
-*Or cut by hand.* `info` shows the size of every block. Here FAR gets blocks 0 to 48:
-
-```
-latarnik info Nanbeige_Nanbeige4.3-33B-Q3_K_M.gguf
-latarnik slice Nanbeige_Nanbeige4.3-33B-Q3_K_M.gguf --at 49 --out parts
-```
-
-Then copy `parts/...stage1of2.gguf` to FAR and `parts/...stage2of2.gguf` to NEAR, each into the folder where you will type the
-next command. FAR needs room on its card for its blocks, about a quarter of one more block (the "probe", see
-[docs/DESIGN.md](docs/DESIGN.md)), the context memory and about 0.5 GB to spare. NEAR needs its blocks, the output table
-(`info` shows it), the context memory, the guesser, and the same 0.5 GB. Fill the stronger card first, but leave room: a
-card that is a little too full does not fail, it gets three to five times slower.
-
-**3. Open one port on FAR for NEAR only.** In these examples FAR is 192.0.2.10 and NEAR is 192.0.2.20; use your own
-addresses. Do this before you start the stage. On Windows, in a PowerShell window opened as administrator:
-
-```
-New-NetFirewallRule -DisplayName latarnik -Direction Inbound -Protocol TCP -LocalPort 50100 -RemoteAddress 192.0.2.20 -Action Allow
-```
-
-and when you are done, `Remove-NetFirewallRule -DisplayName latarnik`.
-
-If Windows asks whether Python may be reached, neither answer is good. *Yes* opens every port for Python. *No* writes two rules
-that **block** Python, and a block wins over the rule above, so NEAR cannot connect. Say no, and if NEAR then cannot connect,
-look for those rules as administrator, and remove the ones for the Python you use by adding `| Remove-NetFirewallRule`:
-
-```
-Get-NetFirewallRule -DisplayName 'python*' | Where-Object { $_.Direction -eq 'Inbound' -and $_.Action -eq 'Block' }
-```
-
-Do not switch the firewall off.
-
-On Linux with ufw: `sudo ufw allow from 192.0.2.20 to any port 50100 proto tcp`, and when you are done
-`sudo ufw delete allow from 192.0.2.20 to any port 50100 proto tcp`. If `sudo ufw status` says inactive, the rule does nothing,
-and only the stage's own check of the address is left.
-
-**4. Start the stage on FAR** (one line; it prints `ready`):
-
-```
-latarnik stage Nanbeige_Nanbeige4.3-33B-Q3_K_M.stage1of2.gguf --engine C:\llama-b12994 --listen 192.0.2.10:50100 --allow 192.0.2.20 --hours 2 --context 2048
-```
-
-**5. Write on NEAR** (one line):
-
-```
-latarnik run Nanbeige_Nanbeige4.3-33B-Q3_K_M.stage2of2.gguf --engine C:\llama-b12994 --context 2048 --stage 192.0.2.10:50100 --guesser Nanbeige4.3-3B-Q4_K_M.gguf --template chatml-no-think --prompt "Why does a lighthouse turn?"
-```
-
-`--template` wraps your text the way the model was trained: `chatml` (Qwen and many others), `chatml-no-think`, `gemma4`, or
-`none`, which sends the text exactly as it is. For any other model, write the whole wrapped prompt into a file, with its start
-token, and use `--prompt-file`.
-
-**More:**
-
-- `latarnik same-words BIG.gguf SMALL.gguf` tells you whether a small model can guess for a big one.
-- `latarnik verify WHOLE.gguf PART1.gguf PART2.gguf --engine FOLDER` compares the parts with the whole model on one
-  computer. `--prompt-file` takes a long text.
-- `latarnik bench PART.gguf --engine FOLDER --stage FAR:50100 --context 2048 --words 128 --template chatml-no-think --guesser SMALL.gguf --out result.json`
-  measures plain writing, copying and guessing on the seven tasks in `bench/`, in turns. Start it in the repository folder.
-- **A guesser on a machine of its own.** An old card that is too slow to compute can still guess. That computer listens like a
-  stage: first open its port for your address only, as in step 3, and close it again when you are done. There: `latarnik guesser
-  SMALL.gguf --engine FOLDER --listen ITS_ADDRESS:50100 --allow YOUR_ADDRESS --context 2048`, and in `run` or `bench` write
-  `--far-guesser ITS_ADDRESS:50100` instead of `--guesser`. Nobody asks it anything: it is told the truth as soon as the truth
-  is known, and sends guesses all the time. If it goes away, `run` goes on without it, only slower, and says so at the end;
-  `bench` stops. The planner does not know of such a guesser ([docs/PLANNING.md](docs/PLANNING.md) says what to do).
-- More computers: give `slice` more places to cut, and `run` one `--stage` for each far computer, in order. Our three used
-  `--at 37 45` with the `Q4_K_M` file.
-- A model that is stored in several files (`...-00001-of-00002.gguf`): give every command the first one, and keep all of them in
-  one folder. Every stage becomes one file, and so does the pattern.
-- Models with experts: `--experts-in-ram N` keeps the experts of a stage's first N blocks in that computer's RAM, and
-  `--expert-cache MIB` gives the busiest of them some graphics memory. Both are llama.cpp's own mechanisms. Before a stage
-  says `ready`, and before `run` or `bench` writes, Latarnik looks how much of those experts is not in RAM yet. If something is missing,
-  it reads them all once, or as much of what is missing as there is room for (`--no-warm-up` leaves it out): otherwise every new kind of
-  text waits for the disk. A big copy on the same computer can push them out of RAM again, and nobody tells you: start the stage afresh
-  after it.
+**Every word that is written is the big model's own choice.** But graphics cards round a little differently when they compute several words at once, and from one card to another.
+Where two words score almost the same, the text can take another turn. With stages that happened in 7 of 21 texts of the table above, and two runs were not always identical.
+With DeepSeek a guess is computed alone, so there the text stays the same. [docs/DESIGN.md](docs/DESIGN.md) explains the details.
 
 ## Safety
 
-**Only on a home network that you trust.** Two programs listen: `latarnik stage` and `latarnik guesser`. Each accepts
-connections from one address, checks every message, runs nothing from the wire and stops by itself when its time is over. But
-they have **no password and no encryption**. An address is not proof of who is calling, everybody who uses that computer is let
-in, and somebody on your network who can listen in can read the text, or change it. The far computers themselves see the text
-too: the first stage, and a guesser on a machine of its own, receive your whole prompt and every word that is written. And each
-stage can change the answer without a trace. A guesser cannot put a word of its own into it, because every guess is checked, but
-it can stop the text. Use only computers whose owners may read what you write. On each of them open one port, for one address,
-for as long as you need it. Never put a stage or a guesser on the internet; both refuse addresses that are not private.
+**Only on a home network that you trust.** Four programs listen: `latarnik stage`, `guesser`, `hold` and `drafter`. Each accepts connections from one address, checks every
+message, runs nothing from the wire and stops by itself when its time is over. All of them refuse addresses that are not private. But they have **no password and no encryption**:
 
-**Only model files from people you trust.** llama.cpp reads them in native code, and its authors advise a sandbox for unknown
-ones. A pattern or a stage that somebody hands you is such a file too. Compare the checksum with the one on the model's page.
-And because Latarnik is tied to certain releases, llama.cpp's later security fixes reach you only when Latarnik moves on.
+- An address is not proof of who is calling, and everybody who uses that computer is let in. Somebody on your network who can listen in can read the text, or change it.
+- **The other computers see your text.** A first stage, a guesser and every machine that holds blocks of DeepSeek receive your whole prompt and every word that is written. A drafter
+  receives the last words of the prompt (up to 128), every word that is written, and rows from inside the model.
+- A machine that holds a part of the model can change the answer without a trace. A guesser or a drafter cannot put a word of its own into it, because every guess is checked,
+  but it can slow the text down or stop it.
+
+Use only computers whose owners may read what you write. On each of them open one port, for one address, for as long as you need it. Never put any of these programs on the internet.
+
+**Only model files from people you trust.** llama.cpp reads them in native code, and its authors advise a sandbox for unknown ones. A pattern, a stage or a block file that somebody
+hands you is such a file too. Compare the checksum with the one on the model's page. And because Latarnik is tied to certain releases, llama.cpp's later security fixes reach
+you only when Latarnik moves on. If you need a patched library, build it yourself from the official source.
 
 ## What it does not do
 
-- **It cuts only five architectures:** `llama`, `qwen3`, `qwen3moe`, `gemma4` (without per-layer word tables and
-  shared memory) and, with the conditions below, `qwen4exp`. We have run four of them in parts; `qwen3moe` is checked in
-  llama.cpp's source only. Everything else is refused, because a wrong cut gives **wrong words without any error**. Examples
-  of what goes wrong: models that pass several streams from block to block, that alternate kinds of blocks by number, or that
-  run their blocks twice.
-- **`qwen4exp`** (Qwen3.8-Flash-Next, Qwen4-35B-A3B) does two of these things, and Latarnik knows how to cut it. But only the
-  **first stage runs on the official library**. Every later stage needs llama.cpp b13880 built with the small patch in
-  [patches/](patches); without it Latarnik refuses. Build that library yourself from the official source, and do not take a ready-made
-  one from anybody. Shown so far: a toy model with random weights and six blocks of the 35B on a processor, and one whole real model,
-  the 68 GB Qwen3.8-Flash-Next, cut once over two graphics cards. Not shown: the whole 35B in parts, or a real model of this kind on
-  three machines. The first stage must hold the block with the word table (11.5 GB in the 35B, and 28.8 GB in the one file of the
-  larger model that we have seen), and there is no guessing and no copying. See [docs/DESIGN.md](docs/DESIGN.md).
-- No guessing on models with recurrent layers, which cannot take words back freely. `run` and `bench` write them plainly.
-- One user, one text at a time, greedy choice only. No server, no sampling, no chat.
-- **Only one plan of `latarnik plan` has been confirmed by a real run.** It plans for one graphics card per machine, and for a guesser
-  only on the machine you type on.
-- One network, three cards, four models, two days. Your numbers will differ.
+- **It cuts only six architectures**, those in the table above. Everything else is refused, because a wrong cut gives **wrong words without any error**. `qwen3moe` was checked in
+  llama.cpp's source only, and never ran in parts.
+- **`qwen4exp`** (Qwen3.8-Flash-Next, Qwen4-35B-A3B) needs a patched library for every stage but the first, and there is no guessing for it. [What is shown, and what
+  is not](docs/STAGES.md#qwen4exp).
+- **One user, one text at a time, always the best word.** No server, no sampling, no chat.
+- **The planner is new.** One plan has been confirmed by a real run. It plans for one graphics card per machine, knows a guesser only on the machine you type on, and knows nothing of
+  DeepSeek's files.
+- **DeepSeek:** no text over 16,384 words, and nothing tested beyond 1,017 with this version: the story of 7,590 words above ran with a later patch and program that are not
+  included. Nobody has let it run for an hour. Guessing at 4 bits is not finished. The scores of three
+  machines that all compute were never compared with the whole model.
+- **The patch for the Windows brake** works only on Windows and only with its switch. It does nothing on Linux, and we have not measured whether Linux has such an effect at all.
+- One network, three cards, a handful of models, two days. Your numbers will differ.
 
 ## What comes next
 
-- Plans that know of a guesser on a machine of its own, and more confirmed ones.
-- Models whose experts do not fit into the memory of all machines together.
-- Faster links, such as 40 Gbps over Thunderbolt or USB4, may ask for another cut and another way to talk. We have none, so
-  we claim nothing about them. If you try one, tell us.
+- **Long texts:** read in large pieces, ask again without reading again, save the memory of a text and open it later. [docs/IDEAS.md](docs/IDEAS.md) says what we decided about
+  every trick that we found: do it, watch it, or leave it.
+- Measure Magnitude and Strata on DeepSeek, on our strong laptop, with the same files and questions.
+- Cool the drives, finish guessing at 4 bits, and let it run for longer than a few minutes.
+- llama.cpp's RPC mode on both large models, and Flash-Next on one laptop with the patch: both are missing for a fair picture.
+- Plans that know of SSDs, and of a guesser on a machine of its own.
+- A test of how good the answers are.
+- Faster links, such as 40 Gbps over Thunderbolt or USB4, may ask for another cut. We have none, so we claim nothing about them. If you try one, tell us.
 
 ## Did this exist before?
 
 The ideas did. Keeping pipeline stages busy with guessed words is well studied: PipeInfer, FlowSpec, SpecPipe and others.
 Mesh-LLM's Skippy does it in a mature project, and if you want something to rely on, start there. A plain split over two NVIDIA cards on
 gigabit Ethernet [was measured in 2024](https://github.com/ggml-org/llama.cpp/pull/6829#issuecomment-2104437352). What we
-looked for and did not find was guessing ahead on such cards, in separate home machines at 1 Gbps.
-[docs/RESEARCH.md](docs/RESEARCH.md) has the sources, with what a second reader made of them.
+looked for and did not find was guessing ahead on such cards, in separate home machines at 1 Gbps. [docs/RESEARCH.md](docs/RESEARCH.md) has the sources, with what a second
+reader made of them.
+
+## All documents
+
+| | |
+|---|---|
+| [docs/STAGES.md](docs/STAGES.md), [docs/BLOCKS.md](docs/BLOCKS.md) | the two guides |
+| [docs/PLANNING.md](docs/PLANNING.md) | where to cut a model into stages |
+| [docs/JOURNEY.md](docs/JOURNEY.md) | the story of the two days: 31 predictions with their results, and our mistakes |
+| [docs/RESULTS.md](docs/RESULTS.md) | all experiments with stages, with every condition |
+| [docs/DEEPSEEK.md](docs/DEEPSEEK.md) | all experiments with DeepSeek-V4.1, step by step |
+| [results/](results) | the raw numbers, `results/deepseek` for DeepSeek |
+| [docs/DESIGN.md](docs/DESIGN.md) | how it works inside |
+| [patches/](patches/README.md) | our patches for llama.cpp, what they bring, and how to build them |
+| [bench/](bench/README.md) | the tasks, and small programs for measuring a network or the Windows brake |
+| [docs/IDEAS.md](docs/IDEAS.md) | long texts and other models: what we do next, what we watch, and what is not for us |
+| [docs/RESEARCH.md](docs/RESEARCH.md), [docs/CREDITS.md](docs/CREDITS.md) | what others have found, and everybody whose work we used, with links and licences |
 
 ## Tests
 
-`python -m unittest discover -s tests` needs no graphics card. Toy stages whose next word depends on every earlier word
-run over real connections with random delays and wrong guesses: if a stage forgets too much or too little, the text changes.
-The planner is tested against the recorded runs, against 1,800 made-up clusters whose cards may hold less than they say, and from
-the first command to the last with toy machines.
+`python -m unittest discover -s tests` needs no graphics card, no model and no llama.cpp. Toy stages whose next word depends on every earlier word run over real connections with random
+delays and wrong guesses: if a stage forgets too much or too little, the text changes. The planner is tested against the recorded runs and against 1,800 made-up clusters.
 
-With `LATARNIK_ENGINE` set to a folder with llama.cpp b13880, `tests/test_streams.py` also makes a tiny `qwen4exp` model, cuts it
-in many ways and compares every number with the whole. It runs on the processor in a few seconds. All tests together take about
-two minutes.
+With `LATARNIK_ENGINE` set to a folder with llama.cpp b13880, the tests also make tiny `qwen4exp` and `deepseek41` models, cut them in many ways, and compare every number with the whole, on
+the processor. All 306 tests together take six to seven minutes; without llama.cpp 80 of them are skipped, and the rest take two to three. Two more scripts need a graphics
+card and are started by hand: `tests/on_the_card.py` and `tests/drafter_on_the_card.py`.
 
 ## Who made this
 
 Latarnik is a collaboration between **Chris Tyl** ([tylnexttime](https://github.com/tylnexttime)) and **Alder**, an AI
 collaborator (Anthropic's Claude, working with a persistent memory across sessions). The idea is Chris's, and so are two
 questions that turned it: can llama.cpp's RPC mode be beaten, and why should the work be shared evenly at all? Alder
-designed and wrote it. Two colleagues, also Claude, measured the single card, lent a graphics card and found several of
-our mistakes. The mistakes are in the results too.
+designed and wrote it. **A colleague**, also Claude, measured the strong laptop alone, which is the bar beside our numbers, found the
+brake in Windows together with Alder, wrote two of the patches, and found several of our mistakes. The mistakes are in the results too.
+
+It stands on the work of others: [llama.cpp](https://github.com/ggml-org/llama.cpp) does all the computing (the ggml authors, MIT). The models are by
+[DeepSeek](https://huggingface.co/deepseek-ai/DeepSeek-V4.1-Flash-1214) (MIT; 2-bit edition by [ISTA-DASLab](https://huggingface.co/ISTA-DASLab/DeepSeek-V4.1-Flash-1214-GSQ-RCO-GGUF), 4-bit
+edition by [AtomicChat](https://huggingface.co/AtomicChat/DeepSeek-V4.1-Flash-1214-GGUF), 2-bit DSpark by
+[MicaQuant](https://huggingface.co/MicaQuant/DeepSeek-V4.1-Flash-1214-DSpark-MRE), all MIT), Nanbeige, Qwen, UkisAI (a fine-tune of Qwen's model) and Google. [docs/CREDITS.md](docs/CREDITS.md) names them all.
 
 ## Licence
 
-Apache-2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). llama.cpp is MIT-licensed and not included; the patch in
-[patches/](patches) contains some of its lines, see the notice.
+Apache-2.0, see [LICENSE](LICENSE) and [NOTICE](NOTICE). llama.cpp is MIT-licensed and not included; the patches in [patches/](patches/README.md) contain some of its lines, see the notice.
+No model is included. A stage, a block file or a pattern that you make is a piece of its model, and that model's licence goes with it. The licences of Qwen3.8-Flash-Next and of Swift ask
+for more than MIT or Apache-2.0 do, see [docs/CREDITS.md](docs/CREDITS.md#what-these-licences-ask-and-what-we-do).

@@ -1,0 +1,234 @@
+diff --git a/src/llama-mmap.cpp b/src/llama-mmap.cpp
+index 5f158b6..c957ea9 100644
+--- a/src/llama-mmap.cpp
++++ b/src/llama-mmap.cpp
+@@ -813,6 +813,7 @@ struct llama_mmap::impl {
+     }
+ #elif defined(_WIN32)
+     HANDLE hMapping = nullptr;
++    bool reserved = false; // addr is reserved address space, no longer a view of the file
+ 
+     impl(struct llama_file * file, size_t prefetch, bool numa, const llama_mmap::ranges & lazy_ranges) {
+         GGML_UNUSED(numa);
+@@ -868,7 +869,26 @@ struct llama_mmap::impl {
+         GGML_UNUSED(last);
+     }
+ 
++    bool unmap_keep_addr() {
++        if (reserved || !hMapping || !addr) {
++            return reserved;
++        }
++        if (!UnmapViewOfFile(addr)) {
++            return false;
++        }
++        reserved = VirtualAlloc(addr, size, MEM_RESERVE, PAGE_NOACCESS) == addr;
++        CloseHandle(hMapping);
++        hMapping = nullptr;
++        if (!reserved) {
++            GGML_ABORT("unmap_keep_addr: the addresses of the mapping were taken by something else, the model cannot be used any more");
++        }
++        return true;
++    }
++
+     ~impl() {
++        if (reserved) {
++            VirtualFree(addr, 0, MEM_RELEASE);
++        }
+         if (hMapping) {
+             if (addr) {
+                 if (!UnmapViewOfFile(addr)) {
+@@ -913,6 +933,12 @@ void * llama_mmap::addr() const { return pimpl->addr; }
+ 
+ void llama_mmap::unmap_fragment(size_t first, size_t last) { pimpl->unmap_fragment(first, last); }
+ 
++#if defined(_WIN32)
++bool llama_mmap::unmap_keep_addr() { return pimpl->unmap_keep_addr(); }
++#else
++bool llama_mmap::unmap_keep_addr() { return false; }
++#endif
++
+ #if defined(_POSIX_MEMLOCK_RANGE) || defined(_WIN32)
+ const bool llama_mmap::SUPPORTED  = true;
+ #else
+diff --git a/src/llama-mmap.h b/src/llama-mmap.h
+index 6f2645e..bc029ae 100644
+--- a/src/llama-mmap.h
++++ b/src/llama-mmap.h
+@@ -59,6 +59,10 @@ struct llama_mmap {
+ 
+     void unmap_fragment(size_t first, size_t last);
+ 
++    // give up the mapping but keep its addresses reserved: they stay unique, and any access to them ends the program
++    // false if it was not done; ends the program if the addresses could not be kept
++    bool unmap_keep_addr();
++
+     static const bool SUPPORTED;
+ 
+ private:
+diff --git a/src/llama-model.cpp b/src/llama-model.cpp
+index 2ad84fe..23db907 100644
+--- a/src/llama-model.cpp
++++ b/src/llama-model.cpp
+@@ -2693,6 +2693,10 @@ std::vector<llama_model::mapping> llama_model::get_mappings() const {
+     return res;
+ }
+ 
++bool llama_model::unmap_keep_addr(size_t i) const {
++    return pimpl->mappings.at(i)->unmap_keep_addr();
++}
++
+ bool llama_model::no_alloc() const {
+     return params.no_alloc;
+ }
+diff --git a/src/llama-model.h b/src/llama-model.h
+index ec15ae7..6e2526c 100644
+--- a/src/llama-model.h
++++ b/src/llama-model.h
+@@ -1017,6 +1017,7 @@ struct llama_model {
+         size_t       size;
+     };
+     std::vector<mapping> get_mappings() const;
++    bool unmap_keep_addr(size_t i) const; // mapping i of get_mappings, see llama_mmap
+ 
+     // for quantize-stats only
+     std::vector<std::pair<std::string, struct ggml_tensor *>> tensors_by_name;
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index 67099e2..753c48b 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -584,6 +584,12 @@ static size_t llama_moe_cache_mem_available() {
+ 
+ // reads host experts from the mmap'd model files with uncached I/O into a ring of pinned slots, and uploads each slot as soon as its read is done
+ // when the model does not fit in RAM, an upload from mmap reads the missing pages one fault at a time, and faults from more threads wait on the page cache lock of the file
++// LLAMA_MOE_CACHE_UNMAP=1: see llama_moe_cache::impl::unmap_experts
++static bool moe_cache_unmap_wanted() {
++    const char * env = getenv("LLAMA_MOE_CACHE_UNMAP");
++    return env != nullptr && atoi(env) != 0;
++}
++
+ struct moe_cache_reader {
+     struct range {
+         ggml_tensor   * dst;
+@@ -642,6 +648,7 @@ struct moe_cache_reader {
+     std::vector<file> files;
+     std::unordered_map<ggml_backend_t, stage> stages;
+     bool   ok    = true; // false after a failed read, then the uploads read through mmap
++    bool   unmapped = false; // some files are no longer mapped, a failed read has no second way
+     size_t bytes = 0;    // read with direct I/O
+ 
+     // the workers read pieces[n_taken, n_ready), the calling thread uploads them in order
+@@ -683,7 +690,9 @@ struct moe_cache_reader {
+                 continue;
+             }
+ #ifdef _WIN32
+-            const HANDLE fd = ReOpenFile((HANDLE) _get_osfhandle(f->file_id()), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED);
++            // a mapped file cannot be changed by others; once it is unmapped, this handle has to keep them out
++            const DWORD share = moe_cache_unmap_wanted() ? FILE_SHARE_READ : FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE;
++            const HANDLE fd = ReOpenFile((HANDLE) _get_osfhandle(f->file_id()), GENERIC_READ, share, FILE_FLAG_NO_BUFFERING | FILE_FLAG_OVERLAPPED);
+             if (fd == INVALID_HANDLE_VALUE) {
+                 LLAMA_LOG_WARN("%s: no direct I/O for %s, its experts are read through mmap\n", __func__, m.path.c_str());
+                 continue;
+@@ -903,6 +912,9 @@ struct moe_cache_reader {
+             if (p.buf != nullptr) {
+                 std::unique_lock<std::mutex> lock(mutex);
+                 cv_done.wait(lock, [&] { return state[i] != 0; });
++                if (state[i] == 2 && unmapped) {
++                    GGML_ABORT("direct I/O read failed, and the experts are no longer mapped (LLAMA_MOE_CACHE_UNMAP)");
++                }
+                 if (state[i] == 2 && ok) {
+                     LLAMA_LOG_WARN("%s: direct I/O read failed, reading the experts through mmap from now on\n", __func__);
+                     ok = false;
+@@ -1281,6 +1293,7 @@ struct llama_moe_cache::impl {
+     } hp;
+ 
+     std::unique_ptr<moe_cache_reader> reader;
++    std::unordered_set<const void *> released; // data of the experts whose files are no longer mapped
+     std::vector<moe_cache_reader::range> uploads;
+     moe_cache_pins pins;
+     std::vector<uint8_t> staging; // see read_upload
+@@ -1842,6 +1855,10 @@ struct llama_moe_cache::impl {
+                     if (reader->stages.empty()) {
+                         reader.reset();
+                     }
++                    // Windows reads past the cache at about half the speed while the same file is mapped, whether or not anything uses the mapping
++                    if (reader && moe_cache_unmap_wanted()) {
++                        unmap_experts(model, mappings, reader->stages.size() == cache_backends.size());
++                    }
+                 }
+             }
+         }
+@@ -2679,6 +2696,60 @@ struct llama_moe_cache::impl {
+         return g.lru.slot_map[il][e] < g.n_slots;
+     }
+ 
++    // unmap the files of which nothing is used in host memory but experts that the reader delivers
++    void unmap_experts(const llama_model & model, const std::vector<llama_model::mapping> & mappings, bool all_staged) {
++        std::unordered_set<const void *> cached;
++        for (const layer & l : layers) {
++            if (l.ig < 0 || groups[l.ig].n_slots == 0 || !groups[l.ig].host || l.cpu_map != nullptr) {
++                continue;
++            }
++            for (const ggml_tensor * t : l.experts) {
++                if (!pins.has(t)) {
++                    cached.insert(t->data);
++                }
++            }
++        }
++        size_t n_files = 0;
++        size_t n_bytes = 0;
++        // weights pinned in place belong to the driver of the device
++        for (size_t i = 0; all_staged && pins.empty() && i < mappings.size(); ++i) {
++            const uint8_t * first = (const uint8_t *) mappings[i].addr;
++            const uint8_t * last  = first + mappings[i].size;
++            bool any  = false;
++            bool only = reader->find(first, mappings[i].size) != nullptr;
++            for (const auto & [name, t] : model.tensors_by_name) {
++                const uint8_t * data = (const uint8_t *) t->data;
++                if (t->buffer == nullptr || !ggml_backend_buffer_is_host(t->buffer) || data < first || data >= last) {
++                    continue;
++                }
++                any  = true;
++                only = only && cached.count(data) > 0;
++            }
++            if (any && only && model.unmap_keep_addr(i)) {
++                for (const void * data : cached) {
++                    if ((const uint8_t *) data >= first && (const uint8_t *) data < last) {
++                        released.insert(data);
++                    }
++                }
++                n_files++;
++                n_bytes += mappings[i].size;
++            }
++        }
++        reader->unmapped = n_files > 0;
++#ifdef _WIN32
++        // pages were read through the mapping while loading, and then any ordinary handle left open on the file keeps the slow way,
++        // even one that never read a byte: the reader has its own, which it does not need on Windows
++        for (moe_cache_reader::file & f : reader->files) {
++            f.f.reset();
++        }
++#endif
++        if (n_files == 0) {
++            LLAMA_LOG_WARN("%s: LLAMA_MOE_CACHE_UNMAP is set, but none of the %zu files could be unmapped\n", __func__, mappings.size());
++        } else {
++            LLAMA_LOG_INFO("%s: %zu of %zu files unmapped, %.2f GiB: only the MoE cache reads them from now on, and nobody can change them\n", __func__, n_files, mappings.size(), n_bytes/1024.0/1024.0/1024.0);
++        }
++    }
++
+     // upload size bytes at src_offs of the host experts w, host is their place in the host tier, nullptr if they have none
+     void upload_model(ggml_backend_t backend, const ggml_tensor * w, size_t src_offs, ggml_tensor * dst, size_t dst_offs, size_t size, uint8_t * host) {
+         const uint8_t * src = (const uint8_t *) w->data + src_offs;
+@@ -3438,6 +3509,13 @@ llama_moe_cache_lookup llama_moe_cache::build_lookup(const llm_graph_context & g
+             throw std::runtime_error(format("layer %d: experts not in host memory need the MoE cache: a ubatch of at most %d tokens, a cache that holds its experts and a device that runs the lookup",
+                 il, (int) impl::max_batch));
+         }
++        // without the cache the experts would be read through the mapping, which is gone
++        for (const ggml_tensor * w : { layer.up_exps, layer.gate_exps, layer.down_exps, layer.gate_up_exps }) {
++            if (w != nullptr && g.ubatch.n_tokens > 0 && pimpl->released.count(w->data) > 0) {
++                throw std::runtime_error(format("layer %d: a ubatch of %d tokens does not fit into the MoE cache of this layer, and LLAMA_MOE_CACHE_UNMAP left no other way to its experts: use smaller batches or a larger cache",
++                    il, (int) g.ubatch.n_tokens));
++            }
++        }
+         return {};
+     };
+ 

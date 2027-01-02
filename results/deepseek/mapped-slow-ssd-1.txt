@@ -1,0 +1,13 @@
+held by nobody else                                                    1:   3.9 ms  2.06 GB/s | 2:   6.9 ms  2.26 GB/s | 4:  13.0 ms  2.47 GB/s
++ each opened once more, the ordinary way, nothing read                1:   3.8 ms  2.22 GB/s | 2:   6.8 ms  2.53 GB/s | 4:  12.1 ms  2.84 GB/s
++ a section on each, no view                                           1:   6.1 ms  1.40 GB/s | 2:  12.1 ms  1.42 GB/s | 4:  24.2 ms  1.42 GB/s
++ a view of each whole file, no page touched                           1:   6.1 ms  1.41 GB/s | 2:  12.2 ms  1.42 GB/s | 4:  23.9 ms  1.44 GB/s
+views and sections closed, files still open (nothing was read)         1:   3.3 ms  2.52 GB/s | 2:   5.9 ms  2.92 GB/s | 4:  10.8 ms  3.18 GB/s
++ a view of each whole file, one page in 16 MiB read through it        1:   6.0 ms  1.44 GB/s | 2:  11.8 ms  1.46 GB/s | 4:  23.4 ms  1.47 GB/s
+views and sections closed, files still open (pages were read)          1:   6.0 ms  1.43 GB/s | 2:  11.7 ms  1.47 GB/s | 4:  23.5 ms  1.47 GB/s
+all closed                                                             1:   3.2 ms  2.64 GB/s | 2:   5.4 ms  3.14 GB/s | 4:  10.1 ms  3.35 GB/s
+4 KiB read the ordinary way, files still open                          1:   5.9 ms  1.46 GB/s | 2:  11.7 ms  1.47 GB/s | 4:  23.4 ms  1.48 GB/s
+all closed                                                             1:   3.2 ms  2.68 GB/s | 2:   5.4 ms  3.13 GB/s | 4:  10.1 ms  3.40 GB/s
+only a second handle left open; through the mapping nothing was read   1:   3.2 ms  2.66 GB/s | 2:   5.4 ms  3.17 GB/s | 4:  10.1 ms  3.41 GB/s
+only a second handle left open; through the mapping one page was read  1:   5.9 ms  1.47 GB/s | 2:  11.7 ms  1.47 GB/s | 4:  23.3 ms  1.48 GB/s
+all closed                                                             1:   3.2 ms  2.67 GB/s | 2:   5.4 ms  3.14 GB/s | 4:  10.1 ms  3.40 GB/s

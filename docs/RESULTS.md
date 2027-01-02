@@ -1,11 +1,14 @@
 # Results, with every condition
 
+This page is about models that are cut into stages (`slice`, `stage`, `run`). The runs with DeepSeek-V4.1-Flash, which lies in files of one
+block, have their own report: [DEEPSEEK.md](DEEPSEEK.md).
+
 All of this was measured on 1 January 2027, except the first table of section 5 (2 January, with the commands of 0.2.1). Section 1 comes from the code in this repository (`latarnik bench`). Sections 2, 3
 and 4 were measured earlier that day with the prototype: the same cutting, the same wire and the same guessing rules, before
 the code was rewritten. The rest of section 5 used this repository's code of that evening, before the warm-up was built, through a small script of
-our own that also switched on one setting of llama.cpp which the commands do not offer.
+our own that also switched on one setting of llama.cpp which the commands for stages do not offer.
 
-The raw numbers behind the tables are in [`results/`](../results), the single card's included. Not in the files, and given here
+The raw numbers behind the tables are in [`results/`](../results), the single card's included. (The folder `results/deepseek` belongs to the other report.) Not in the files, and given here
 from our notes: the search for the best number of layers on A, the 19.95 and 20.1 of A alone, the speed through the relay, the
 time of one guess and the search for `--ahead` and `--sure`; in section 5 the cache sizes, the check of the words, and A's
 times for the warm-up and for each sealed text; and in section 6 the first sealed texts, the share of the trip and the 430 tokens per second. "Tokens per second" counts writing only, without reading the
@@ -121,6 +124,26 @@ another one than in plain writing.
 We did not try `--backend-sampling` here. On the 4B it made plain RPC 2 to 4% faster (0.3 to 0.7 ms per token). On this model that would
 be about 1%.
 
+### The three sides in one table
+
+Tokens per second, seven tasks, 128 tokens out. "RPC" is its best setting for each task, and always one of those on two machines without
+the 3B. "Latarnik" is one setting for everything, with the GTX 1070 as the guesser.
+
+| Task | A alone, its best | RPC, best of eight settings | Latarnik | Against A alone | Against RPC |
+|---|---|---|---|---|---|
+| code-edit | 26.4 | **83.7** | 74.3 | 2.8x | -11% |
+| sql-edit | 11.7 | 44.3 | **51.5** | 4.4x | +16% |
+| summary | 7.1 | 19.0 | **24.4** | 3.4x | +28% |
+| explain | 7.1 | 19.2 | **22.4** | 3.1x | +17% |
+| plan | 7.0 | 19.0 | **21.8** | 3.1x | +14% |
+| email | 7.1 | 19.0 | **20.6** | 2.9x | +8% |
+| story | 7.1 | 19.3 | **21.2** | 3.0x | +10% |
+
+- **With the 3B as a guesser RPC became slower** (7 to 11 on a story), because there every machine waits for every guess.
+- **On code-edit RPC was faster than we are.** It copies up to 64 tokens at a time and we copy 24, which may be one reason; we have not tried
+  64. In those runs it also wrote another text than in its plain runs.
+- **Without any guessing** Latarnik writes 18.5 to 18.6 tokens per second here, and RPC 19.0 to 19.3.
+
 What this means: splitting the model over two cards brings most of the gain, whoever does it. Taking turns with a guesser on other
 machines costs more than it brings. Overlapping the work is what makes the guesser pay, and it is the part that Latarnik adds.
 
@@ -137,7 +160,7 @@ greedy.
 | steady, without a break | 20.1 (318 seconds of writing, at a power limit of 150 W) | 25.4 (six minutes, 37 texts, 9,132 tokens, 25.0 to 26.4) |
 | seven short prompts (35 to 291 tokens), 128 out | 23.0 to 23.5 | 25.5 to 25.8 |
 
-A alone is fastest with 51 of its 53 layers on the card and the KV cache in 8 bits. A and B used 16 bits, which is a
+A alone writes best with 51 of its 53 layers on the card and the KV cache in 8 bits. A and B used 16 bits, which is a
 disadvantage for the two machines.
 
 ### With guessing on both sides
@@ -173,7 +196,7 @@ is kept from one run to the next, and the first rounds are as fast as the later 
 
 ## 3. A 4B on B and C, against llama.cpp's RPC mode
 
-A fine-tune of Qwen3-4B-Instruct-2507, Q4_K_M, 2.5 GB (the original has the same size and shape). It fits on either card, so this is a test of engines and not a
+[Privoid-Redact-4B](https://huggingface.co/Privoid-ai/Privoid-Redact-4B-GGUF), a fine-tune of Qwen3-4B-Instruct-2507, Q4_K_M, 2.5 GB (the original has the same size and shape). It fits on either card, so this is a test of engines and not a
 reason to use two machines. Latarnik: 18 blocks each. RPC: the same two cards, the far one first, split 14 to 23. Both used Qwen3-0.6B (Q8_0) on B as the guesser.
 
 Thirteen settings of llama.cpp were tried on three tasks (`results/4b-rpc-tuning.csv`). The best three were then run on all
@@ -227,7 +250,7 @@ small guesser was not tried. All runs are in `results/26b-with-experts.csv`. The
 
 ## 5. A 68 GB model with experts, on A and B
 
-Qwen3.8-Flash-Next, the Swift 1.5 edition, IQ2_XS
+Swift 1.5 by UkisAI, a fine-tune of Qwen3.8-Flash-Next, IQ2_XS
 ([source](https://huggingface.co/ukisai/Swift-1.5-Qwen3.8-Flash-Next-GSQ-RCO-GGUF)): 48 blocks, 33 GiB of experts and a table of
 about 27 GiB that is read from the disk a few rows at a time. llama.cpp b13880 (on B with our [patch](../patches)), context
 2,048, greedy, 128 tokens out, one run per text and round.
@@ -237,7 +260,7 @@ about 27 GiB that is read from the disk a few rows at a time. llama.cpp b13880 (
   sql-edit) and on all seven in the second.
 - **A and B:** blocks 0 to 31 on A (the experts of the first 15 in RAM, 17 blocks whole on the card, 16 threads), 32 to 47 on B
   (all experts in RAM behind an expert cache of 4,500 MiB). B also used llama.cpp's own RAM store for experts (9,000 MiB), which the
-  commands of this version do not offer; without it both laptops together were 6 to 9% slower in a short test on two texts (64 tokens,
+  commands for stages do not offer; without it both laptops together were 6 to 9% slower in a short test on two texts (64 tokens,
   second round). Plain writing: this model cannot take words back, so Latarnik does not guess.
 
 **New texts with the published program, 0.2.1**, on 2 January 2027 ([bench/tasks-sealed.json](../bench/tasks-sealed.json)). One of us
@@ -263,13 +286,14 @@ texts had run just before:
 | tides | 18.4 | 20.7 | 1.1x |
 | queue | 9.7 | 15.2 | 1.6x |
 
-**The seven tasks, second round,** so that most experts were already where they belong:
+**The seven tasks, second round,** so that most experts were already where they belong. For A alone this is its best run of each task: on code-edit, sql-edit and summary that
+was a third series, just before bread, tides and queue.
 
 | Text | A alone | A and B | |
 |---|---|---|---|
-| code-edit | 6.6 | 29.3 | 4.4x |
-| sql-edit | 7.4 | 29.2 | 4.0x |
-| summary | 9.5 | 29.9 | 3.1x |
+| code-edit | 7.8 | 29.3 | 3.8x |
+| sql-edit | 7.7 | 29.2 | 3.8x |
+| summary | 9.7 | 29.9 | 3.1x |
 | explain | 10.0 | 30.2 | 3.0x |
 | plan | 12.9 | 28.0 | 2.2x |
 | story | 13.6 | 27.4 | 2.0x |
@@ -278,10 +302,34 @@ texts had run just before:
 The table of the evening before is what somebody meets on the first try without the warm-up. The last one shows what is possible once all experts are in memory, which A
 alone can never reach, because they do not fit there. `results/flash-next.csv` has all runs.
 
-A third series of A alone, just before bread, tides and queue, wrote 7.8 on code-edit, 7.7 on sql-edit and 9.7 on summary, and less than the
-second round on the other four. Against A's best run of each task the factors are 2.0 to 3.8.
+In the second round itself A alone wrote 6.6 on code-edit, 7.4 on sql-edit and 9.5 on summary. On the other four tasks the third series was slower than the second round.
 
 We have not tried llama.cpp's own RPC mode on this model, so these tables do not show what Latarnik itself adds.
+
+**These factors may be too kind to us.** On the morning of 2 January, after these runs, we found that Windows slows the reading of experts from an SSD while the same file is
+mapped ([DEEPSEEK.md](DEEPSEEK.md), step 13). With DeepSeek at 2 bits the cure made A alone 1.7 to 1.8 times as fast, one run each. Here A alone also had to read
+experts from its SSD, and we have not measured it again with the cure.
+
+**And they hold for these texts only.** The 7.7 to 15.5 of A alone on the three sealed texts is not the best it ever wrote: with llama.cpp it reached 18.4 on tides, where both laptops wrote 20.7.
+An older patched llama.cpp of ours (Marian, October 2026), which keeps experts in RAM and reads the others past the system's cache, wrote 9.9 to 19.3 on A alone with the same file, on eight
+short prompts (medians of 14 to 15). It never ran on the texts of these tables.
+
+**Against another engine we have shown no gain here.** The colleague measured [Strata](https://github.com/Niko1221/Strata), then an engine built for this very model, on A alone with the same file, on two
+days. Words per second:
+
+| Day | Version | Short answers, median | Single series | Its longer test: short prompt, 4,000, 16,000 words | Reading 4,000 and 16,000 words |
+|---|---|---|---|---|---|
+| October 2026 | 0.2.2 | 35.5 and 33.3 | two series; single runs of the first 16.5 to 53.7 | 29.2, 22.6, 21.2 | 155, 193 |
+| November 2026 | 0.2.2 | 19.1 | four series, 15.1 to 22.1 | | 65, 106 |
+| November 2026 | 0.2.14 | 24.5 | three series, 22.9 to 28.1 | 17.5, 15.3, 14.5 | 106, 168 |
+
+The same version was almost twice as fast in October. In November 19 to 21 GB of memory were free at the start; for October we have no number for that, so free memory is a likely reason
+and not a proven one. Our two laptops wrote 21.5 to 29.3: faster than Strata on one day, slower on another. By default Strata leaves out some experts that are not in memory (6,661 in the first
+run of October), so its text is not exactly the model's. Its prompts were three short chat questions of its own bench and not ours, and it ran with its defaults: its own search found nothing better.
+
+On B alone, the laptop with the 8 GB card, Alder had measured an earlier version in October with another and smaller file of Qwen3.8-Flash-Next (Gyro-S, 58.5 GB): 12.1 words per second after a
+short prompt (median of three, 9.5 to 12.5), 9.9 after 16,000 words, and about 100 words per second while reading. It too left out missing experts by default, and many more, because far fewer fit
+into that machine. Another machine, file and set of questions: this number does not compare with those of A.
 
 **Are the words right?** Both parts on one card, against the whole model, in the same batches: the same best word at 1,419 of 1,419
 places, and on six of seven texts every score identical (largest difference on the seventh: 0.54). With only the mean of the four
@@ -321,11 +369,10 @@ For the seven tasks in the second round all of that was too low. For bread, tide
 
 ## 7. What we have not shown
 
-
 - That three machines write exactly what the whole model writes. Three stages were compared with the whole model on one
   machine, with a 4B.
 - Whether the places where guessing and plain writing part on the 33B are ties between words, as they were on the 4B.
 - Any quality measure beyond "the same words as the whole model". That was tested on the 4B over 48 tokens and on the 68 GB model at 1,419
   places, and not on the 33B.
-- How llama.cpp's own RPC mode does on the 68 GB model.
+- How llama.cpp's own RPC mode does on the 68 GB model, and how fast A alone would be there with the cure for the Windows effect.
 - A second network, other systems, other cards.

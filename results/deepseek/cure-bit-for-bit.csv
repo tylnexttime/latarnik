@@ -1,0 +1,17 @@
+machine,blocks,batch,library,ms_per_word,outputs_compared,outputs_equal_bit_for_bit,numbers,source
+B,20-39,3,official library,71.9,74,74,9566720,recounted from the kept numbers
+B,20-39,3,"cure, first version, switch off",71.0,74,74,9566720,recounted from the kept numbers
+B,20-39,3,"cure, first version, switch on",57.8,74,74,9566720,recounted from the kept numbers
+B,20-39,3,"cure, first version, switch on",59.5,74,74,9566720,recounted from the kept numbers
+B,20-39,3,"cure, second version, switch on",58.7,74,74,9566720,recounted from the kept numbers
+B,20-39,2,"CONTROL: cure, switch off, another batch size",68.0,69,0,,recounted from the kept numbers
+A,0-19,5,the library before the cure,77.0,140,140,,log book; 1.9 million numbers
+A,0-19,5,"cure, first version, switch off",76.4,140,140,,log book; 1.9 million numbers
+A,0-19,5,"cure, first version, switch off",77.2,140,140,,log book; 1.9 million numbers
+A,0-19,5,"cure, first version, switch on",64.9,140,140,,log book; 1.9 million numbers
+A,0-19,5,"cure, first version, switch on",56.4,140,140,,log book; 1.9 million numbers
+A,0-19,3,CONTROL: another batch size,,128,0,,log book
+A,0-19,5,official library,83.1,140,140,,log book; 1.9 million numbers
+A,0-19,5,"the published patch alone on the official source, switch off",77.9,140,140,,log book; 1.9 million numbers
+A,0-19,5,"the published patch alone on the official source, switch on",55.8,140,140,,log book; 1.9 million numbers
+A,0-19,3,CONTROL of these three: another batch size,,128,0,,log book

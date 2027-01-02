@@ -20,6 +20,7 @@ TEMPLATES = {
     "none": "{}",
     "chatml": "<|im_start|>user\n{}<|im_end|>\n<|im_start|>assistant\n",
     "chatml-no-think": "<|im_start|>user\n{}<|im_end|>\n<|im_start|>assistant\n<think>\n\n</think>\n\n",
+    "deepseek": "<\uff5cbegin\u2581of\u2581sentence\uff5c><\uff5cUser\uff5c>{}<\uff5cAssistant\uff5c></think>",   # without thinking
     "gemma4": "<bos><|turn>user\n{}<turn|>\n<|turn>model\n<|channel>thought\n<channel|>",
 }
 
@@ -32,7 +33,7 @@ NO_CARD = ("Usually the CUDA runtime is missing:\n"
 def address(text):
     host, _, port = text.rpartition(":")
     if not host or not port.isdigit():
-        raise argparse.ArgumentTypeError("expected HOST:PORT, for example 192.0.2.10:50100")
+        raise argparse.ArgumentTypeError("expected HOST:PORT, for example 192.0.2.10:45100")
     return host, int(port)
 
 
@@ -70,7 +71,7 @@ def named_address(text):
     name, _, where = text.partition("=")
     if not re.fullmatch(NAME, name) or not where:
         raise argparse.ArgumentTypeError("expected NAME=IP or NAME=IP:PORT, for example A=192.0.2.10")
-    return name, home_address(where if ":" in where else where + ":50100")
+    return name, home_address(where if ":" in where else where + ":45100")
 
 
 def weights(path):
@@ -78,6 +79,8 @@ def weights(path):
     g = Gguf(path)
     if g.meta.get("latarnik.source", b"").startswith(PATTERN.encode()):
         raise ValueError(f"{path}: this file has the shape of the model but not its weights. It is for `measure` and `plan` only")
+    if "latarnik.kind" in g.meta:
+        raise ValueError(f"{path} belongs to a model in files of one block: use `hold` and `write`, see docs/BLOCKS.md")
     return g
 
 
@@ -197,12 +200,13 @@ def load_guesser(a, library):
 
 
 def command_stage(a):
-    from .stage import leave_at, serve
+    from .stage import leave_at, serve, try_door
     g = weights(a.model)
     first, end, total = g.part()
     if end == total:
         sys.exit("this is the last stage: it belongs to the machine that runs `latarnik run`")
     g.close()   # all we need now is in its header
+    try_door(a.listen)
     leave_at(time.time() + a.hours * 3600)
     model = load(a, open_library(a), a.model, "rows" if first else "tokens", "rows")
     serve(model, a.listen, a.allow, a.hours * 3600, about=describe(g), say=lambda *x: print(time.strftime("%H:%M:%S"), *x, flush=True))
@@ -210,8 +214,9 @@ def command_stage(a):
 
 def command_guesser(a):
     from .far_guess import guessing_session
-    from .stage import leave_at, serve
+    from .stage import leave_at, serve, try_door
     g = weights(a.model)
+    try_door(a.listen)
     leave_at(time.time() + a.hours * 3600)
     model = load(a, open_library(a), a.model, "tokens", "scores")
     if not model.goes_back:
@@ -395,7 +400,7 @@ def confirm(a, doc, rows, home):
               + (f"I expect a cut at {cuts} to be better with guessing. Without guessing it would write {speed(new)[0]:.1f} tokens per second, and this run wrote {1e3 / result['turn']:.1f}. "
                  if guessing else f"a cut at {cuts} should be faster: {speed(new)[0]:.1f} tokens per second without guessing, and this run wrote {1e3 / result['turn']:.1f}. ")
               + f"It is a proposal again, in {path}. Stop the far stages, then:")
-        where = {s["name"]: address for s, address in zip(doc["parts"], a.stage + [(home, 50100)])}
+        where = {s["name"]: address for s, address in zip(doc["parts"], a.stage + [(home, 45100)])}
         show(commands(size, result["cards"], new, re.sub(r"\.stage\d+of\d+(?=\.gguf$)", "", os.path.basename(a.model)), path, a.template, where, a.engine, a.guesser,
                       Gguf(a.model).arch not in CAN_BE_CUT, a.far_guesser))
     elif new:
@@ -453,7 +458,7 @@ def show(lines):
         before = where
     for hint in hints(line for _, line in lines):
         print(hint)
-    print("Each far machine needs one open port, for the last machine only: step 3 of the README.")
+    print("Each far machine needs one open port, for the last machine only: step 3 of docs/STAGES.md.")
 
 
 def command_pattern(a):
@@ -630,8 +635,291 @@ def command_verify(a):
     sys.exit(0 if want == got else 1)
 
 
+# A very large model in files of one block, with side doors (parts.py, doors.py, part_engine.py, part_chain.py)
+
+def blocks_from(text):
+    """"27-39" are blocks 27 to 39, both included. Gives the first and one past the last."""
+    first, _, last = text.partition("-")
+    if not first.isdigit() or not (last or first).isdigit() or int(last or first) < int(first):
+        raise argparse.ArgumentTypeError(f"expected blocks like 27-39, and not {text}")
+    return int(first), int(last or first) + 1
+
+
+def command_blocks(a):
+    from .parts import Source, split, sums
+    model = Source(a.model)
+    if model.gone:
+        print(f"{model.gone} is not there, and only the lookup table is missing: give the parts another one with --engram")
+    blocks, say = range(*a.blocks) if a.blocks else range(model.blocks), lambda *x: print(*x, flush=True)
+    if a.out:
+        return split(model, a.out, blocks, say)
+    made = sums(model, blocks, say)
+    with open(a.sums, "w", encoding="utf-8") as f:
+        json.dump(made, f, indent=1)
+    print(f"{a.sums}: {len(made)} checksums. On the machines that cut the same model: latarnik check FOLDER --against {os.path.basename(a.sums)}")
+
+
+def command_share(a):
+    from .parts import Folder, share
+    share(Folder(a.folder, a.also), range(*a.blocks), say=lambda *x: print(*x, flush=True))
+
+
+def command_check(a):
+    from .parts import Folder, checksum, fault, is_shared
+    folder, wrong, known = Folder(a.folder, a.also), 0, {}
+    if a.against:
+        with open(a.against, encoding="utf-8") as f:
+            known = json.load(f)
+    for path in folder.files():
+        why = fault(path, full=not a.quick)
+        label = os.path.basename(path)[len(folder.name) + 1:-len(".gguf")]
+        if not why and re.fullmatch(r"block-\d+", label) and is_shared(path) != os.path.exists(folder.file(label + "-up")):
+            why = "its other half is missing: name both folders" if is_shared(path) else "it is whole, and another half lies beside it: run `share` again"
+        if a.against and not why:   # both halves of a shared block still know the checksum of the whole one
+            name = re.sub(r"-up\.gguf$", ".gguf", os.path.basename(path))
+            if name not in known:
+                why = f"{a.against} does not know it"
+            elif known[name] != checksum(path):   # the file is as it was written, but what was read for it was not the same
+                why = f"another checksum than in {a.against}: cut this file again (delete it, then `latarnik blocks`)"
+        wrong += bool(why)
+        print(f"{'NO: ' + why if why else 'good'}  {path}", flush=True)
+    here = [i for i in range(folder.total) if os.path.exists(folder.file(f"block-{i:02}"))]
+    print(f"model {folder.source.decode()}, blocks here: {' '.join(map(str, here)) or 'none'} of {folder.total}; {wrong} bad files"
+          + (" (only samples were read; without --quick every byte is)" if a.quick else "")
+          + (f"; the others are as in {a.against}" if a.against else ""))
+    sys.exit(1 if wrong else 0)
+
+
+def command_part(a):
+    from .parts import Folder
+    part = Folder(a.folder, a.also).part(*a.blocks, engram=a.engram)
+    files = [os.path.abspath(path) for path in part.files]
+    print(f"blocks {part.first} to {part.end - 1} of {part.total}: {len(files)} files, {sum(map(os.path.getsize, files)) / 1e9:.1f} GB")
+    if part.end - part.first == part.total:
+        print("For a reference from llama-server: the same batches as ours, or its rounding alone may look like a mistake of the parts. So add\n"
+              "-ngl 99 -cmoe --no-op-offload -b 31 -ub 31 --ctx-checkpoints 0 -np 1 --cache-ram 0 -fit off, and its expert cache: --moe-cache-mib N --moe-cache-host-mib N\n"
+              "On an RTX 50 card set GGML_CUDA_MMQ_PREC=q8 in the shell first: Latarnik does so for itself. -lv 4 shows what the expert cache says.\n")
+        print(f'-m "{files[0]}" --shard "{",".join(files[1:])}"')
+
+
+def parts_library(a):
+    from .part_engine import be_exact, listen
+    be_exact()
+    library = open_library(a)
+    listen(library, a.log, a.show)
+    return library
+
+
+def part_openers(a, folder, library, ranges, inputs_of=()):
+    """For every range of blocks a function that loads them on this machine. inputs_of: the blocks that a drafter asks for."""
+    from .meter import Meter
+    from .part_chain import Here
+    from .part_engine import PartModel, too_full
+
+    def opener(n, blocks):
+        each = lambda values: values[n] if len(values) > 1 else values[0]
+
+        def load():
+            part = folder.part(*blocks, engram=a.engram, say=lambda *x: print(*x, file=sys.stderr))
+            meter, name, card = Meter(library, part.files), f"here {part.first}-{part.end - 1}", library.cards and not a.no_card
+            problem = card and too_full(meter.cost(0).card, part.on_card >> 20, each(a.expert_cache))
+            if problem:
+                raise ValueError(f"{name}: {problem}")
+            model = PartModel(library, part, a.context, a.batch, a.threads, each(a.expert_cache), each(a.expert_ram), a.words_back, not a.no_card, not a.no_pinning,
+                              inputs_of=inputs_of if part.end == part.total else ())
+            left = meter.cost(0).card
+            if card:
+                print(f"{name}: loaded, {left} MiB of the card are left" + ("" if left >= 300 else
+                      ". CAREFUL: that is too little, and a card that is too full gets several times slower. Take a smaller --expert-cache"), file=sys.stderr)
+            return Here(model, meter, name)
+        return load
+    for values in (a.expert_cache, a.expert_ram):
+        if len(values) not in (1, len(ranges)):
+            sys.exit(f"give one size for all parts on this machine, or {len(ranges)}, one for each")
+    return [opener(n, blocks) for n, blocks in enumerate(ranges)]
+
+
+def command_hold(a):
+    from .part_chain import describe, session
+    from .parts import Folder
+    from .stage import leave_at, serve, try_door
+    folder = Folder(a.folder, a.also)
+    if a.blocks[1] == folder.total:
+        sys.exit("the last part belongs to the machine that runs `latarnik write`")
+    try_door(a.listen)
+    leave_at(time.time() + a.hours * 3600)
+    here = part_openers(a, folder, parts_library(a), [a.blocks])[0]()
+    try:
+        serve(here.model, a.listen, a.allow, a.hours * 3600, about=describe(here.model), session=session(here.meter), idle=3600,
+              say=lambda *x: print(time.strftime("%H:%M:%S"), *x, flush=True))
+    finally:
+        here.close()   # llama.cpp tells how often its expert cache was right only now
+
+
+def command_drafter(a):
+    from .dspark import Drafter, describe, drafting_session
+    from .stage import leave_at, serve, try_door
+    try_door(a.listen)
+    leave_at(time.time() + a.hours * 3600)
+    d = Drafter(open_library(a), a.files, a.context, a.threads, draft=a.together)
+    try:
+        serve(d, a.listen, a.allow, a.hours * 3600, about=describe(d), session=drafting_session, idle=3600, say=lambda *x: print(time.strftime("%H:%M:%S"), *x, flush=True))
+    finally:
+        d.close()
+
+
+def call_parts(a, folder, library):
+    from .part_chain import There
+    parts = []
+    for where in a.far:
+        try:
+            parts.append(There(where, folder, a.patience, library.name))
+        except EOFError:
+            sys.exit(f"{where[0]} answered and hung up at once. Look at its window: it says `refused` and your address if --allow names another one.")
+        except OSError as problem:
+            sys.exit(f"Could not reach {where[0]}:{where[1]}: {problem}.\nIs `latarnik hold` running there and `ready`? Does its firewall let this machine in?")
+    return parts
+
+
+def call_drafter(a):
+    from .dspark import FarDrafter
+    try:
+        drafter = FarDrafter(a.drafter, least=a.least)
+    except (EOFError, OSError) as problem:
+        sys.exit(f"Could not reach the drafter at {a.drafter[0]}:{a.drafter[1]}: {problem}.\nIs `latarnik drafter` running there and `ready`? Does its firewall let this machine in, and its --allow?")
+    if drafter.context < a.context:
+        print(f"CAREFUL: the drafter has room for {drafter.context} words only, and here a text may have {a.context}. Longer texts go on without its guesses. "
+              f"Start `latarnik drafter` there with --context {a.context}", file=sys.stderr)
+    return drafter
+
+
+def open_chain(a, folder, ahead=False, inputs_of=()):
+    """The far parts first, because a wrong address should not cost the minutes that loading takes."""
+    from .meter import Lines
+    from .part_chain import PartChain, check_ahead
+    library = parts_library(a)
+    parts = call_parts(a, folder, library)
+    try:
+        if ahead:
+            check_ahead(parts[0] if parts else None)
+        for load in part_openers(a, folder, library, a.here, inputs_of):
+            parts.append(load())
+        return PartChain(parts, Lines(a.lines) if a.lines else None)
+    except BaseException:
+        for p in parts:
+            p.close()
+        raise
+
+
+def say_costs(chain):
+    """What one word cost every machine, after the first word of the text."""
+    for name in dict.fromkeys(h[1] for h in chain.history):
+        mine = [(total, cost) for n, who, total, cost in chain.history if who == name and n == 1]
+        if mine:
+            middle = lambda f: statistics.median(f(*x) for x in mine)
+            mean = lambda f: sum(f(*x) for x in mine) / len(mine)
+            print(f"  {name:22} {mean(lambda t, c: t):7.0f} ms per word (middle {middle(lambda t, c: t):.0f}), of it computing {mean(lambda t, c: c.ms):.0f}; "
+                  f"read {mean(lambda t, c: c.read) / 1e6:.0f} MB (drive {mean(lambda t, c: c.drive) / 1e6:.0f}); least free: RAM {min(c.ram for _, c in mine)} MiB, "
+                  f"card {min(c.card for _, c in mine)} MiB", file=sys.stderr)
+
+
+def texts_of(a):
+    if a.prompt_file:
+        return [open(path, encoding="utf-8").read() for path in a.prompt_file]
+    return a.prompt or iter(lambda: input("\nyour text (empty: stop)> "), "")
+
+
+def command_write(a):
+    from .guess import copied_or_drafted, copying, spoiled
+    from .part_chain import write
+    from .parts import Folder
+    if a.wrong_every and not a.ahead:
+        sys.exit("--wrong-every spoils guesses, and without --ahead 1 there are none")
+    if a.drafter and not a.ahead:
+        sys.exit("--drafter guesses the next word, and without --ahead 1 nobody works on guesses")
+    drafter = call_drafter(a) if a.drafter else None
+    chain = open_chain(a, Folder(a.folder, a.also), a.ahead, drafter.inputs_of if drafter else ())
+    last, saved = chain.parts[-1].model, []
+    try:
+        for text in texts_of(a):
+            prompt, sums, guess = last.tokens(TEMPLATES[a.template].format(text)), [], copying() if a.ahead else None
+            if drafter:
+                guess = copied_or_drafted(guess, drafter.guess)
+            if a.wrong_every:
+                guess = spoiled(guess, a.wrong_every, last.words)
+            words, info = write(chain, prompt, a.words, last.ends, Printer(last.text, prompt[-1:]), guess=guess,
+                                on_scores=(lambda x: sums.append(hashlib.sha256(x.tobytes()).hexdigest()[:16])) if a.out else None)
+            print(f"\n\n[{len(prompt)} tokens in, {info['words']} out, {info['per_second']:.2f} per second, first after {info['first_word']:.1f} s"
+                  + (f"; guessed {info['guessed']}, right {info['right']}, wrong {info['wrong']}, of these computed and taken back {info['taken_back']}" if a.ahead else "") + "]", file=sys.stderr)
+            say_costs(chain)
+            if drafter:
+                print("  " + drafter.report(), file=sys.stderr)
+            saved.append({**info, "text": text, "prompt": prompt, "tokens": words, "checksums": sums, "answer": last.text(words), "settings": {k: str(v) for k, v in vars(a).items() if k != "run"}})
+            if a.out:
+                with open(a.out, "w", encoding="utf-8") as f:
+                    json.dump(saved, f, indent=1)
+    finally:
+        chain.close()
+        if drafter:
+            drafter.close()
+
+
+def command_reference(a):
+    from .part_chain import PartChain, write
+    from .parts import Folder
+    from .reference import best, from_server
+    folder = Folder(a.folder, a.also)
+    text = TEMPLATES[a.template].format(open(a.prompt_file, encoding="utf-8").read() if a.prompt_file else a.prompt)
+    if a.server:
+        made = from_server(a.server, text, a.words)
+    else:
+        if not a.engine:
+            sys.exit("either --server, or --engine to run the whole model here")
+        chain = PartChain([part_openers(a, folder, parts_library(a), [(0, folder.total)])[0]()])
+        try:
+            prompt, top, early = chain.parts[0].model.tokens(text), [], []
+            words, info = write(chain, prompt, a.words, on_scores=lambda x: top.append(best(x)), on_reading=lambda x: early.append(best(x)))
+            made = dict(made_by="the whole model on one machine", prompt=prompt, words=words, top=top, early=early, batch=chain.batch, timings=info,
+                        answer=chain.parts[0].model.text(words))
+        finally:
+            chain.close()
+    with open(a.out, "w", encoding="utf-8") as f:
+        json.dump(dict(source=folder.source.decode(), text=text, **made), f, indent=1)
+    print(f"{a.out}: {len(made['prompt'])} tokens in, {len(made['words'])} out, by {made['made_by']}; {made['timings']}")
+
+
+def command_compare(a):
+    from .parts import Folder
+    from .reference import both, feed, judge, one_by_one, same_batches
+    folder = Folder(a.folder, a.also)
+    with open(a.reference, encoding="utf-8") as f:
+        reference = json.load(f)
+    if reference["source"] != folder.source.decode():
+        sys.exit(f"this reference was made with model {reference['source']}, and here is {folder.source.decode()}")
+    if a.one_by_one:
+        reference = same_batches(reference, a.batch, a.exact)
+        library = parts_library(a)
+        openers = [lambda p=p: p for p in call_parts(a, folder, library)] + part_openers(a, folder, library, a.here)
+        good, bad = one_by_one(openers, feed(reference, a.batch))
+    else:
+        chain = open_chain(a, folder)
+        try:
+            reference = same_batches(reference, chain.batch, a.exact)
+            good, bad = both(chain, feed(reference, chain.batch))
+            say_costs(chain)
+        finally:
+            chain.close()
+    right, rows = judge(reference, good, bad, a.exact)
+    if a.out:
+        with open(a.out, "w", encoding="utf-8") as f:
+            json.dump(dict(right=right, rows=rows), f, indent=1)
+    sys.exit(0 if right else 1)
+
+
 def parser():
-    p = argparse.ArgumentParser(prog="latarnik", description="One language model over several machines on an ordinary network.")
+    p = argparse.ArgumentParser(prog="latarnik", description="One language model over several machines on an ordinary network.",
+                                epilog="Two families of commands. Most models are cut into stages: info, slice, verify, stage, run, bench, with a `guesser` if you like, and pattern, measure "
+                                "and plan say where to cut. DeepSeek-V4.1 lies in files of one block: blocks, check, share, part, hold, write, reference, compare, with a `drafter` if you like.")
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="command", required=True)
 
@@ -642,17 +930,25 @@ def parser():
             part(q)
         return q
 
-    def basic(q):
-        q.add_argument("--engine", required=True, metavar="FOLDER", help=f"folder with the official llama.cpp library, release {BUILDS}")
+    def basic(q, needed=True, builds=BUILDS):
+        q.add_argument("--engine", required=needed, metavar="FOLDER", help=f"folder with the official llama.cpp library, release {builds}")
         q.add_argument("--context", type=within(1, 1 << 30, int), default=4096, help="tokens of memory for prompt and answer; the same on every machine (default 4096)")
         q.add_argument("--threads", type=within(1, 4096, int), default=4)
 
-    def machine(q):
-        basic(q)
+    def anywhere(q, needed=True, builds=BUILDS):   # `measure` needs a graphics card, and all the others may do without
+        basic(q, needed, builds)
         q.add_argument("--processor", action="store_true", help="run even without a graphics card")
+
+    def machine(q):
+        anywhere(q)
         q.add_argument("--experts-in-ram", type=within(0, 10000, int), default=0, metavar="N", help="models with experts: those of the first N blocks of this stage stay in RAM")
         q.add_argument("--expert-cache", type=within(0, 1 << 30, int), default=0, metavar="MIB", help="graphics memory for the busiest of those experts")
         q.add_argument("--no-warm-up", action="store_true", help="do not read those experts once at the start; new texts are then slower until their experts are in RAM (with --expert-cache llama.cpp may have read them already)")
+
+    def listening(q):
+        q.add_argument("--listen", type=home_address, required=True, metavar="IP:PORT", help="this machine's own address on the home network")
+        q.add_argument("--allow", type=private, required=True, metavar="IP", help="the one machine that may connect")
+        q.add_argument("--hours", type=float, default=2, help="it stops by itself after this (default 2)")
 
     def far(q):
         q.add_argument("model", help="the last stage")
@@ -674,13 +970,10 @@ def parser():
     q.add_argument("--at", type=int, nargs="+", required=True, metavar="BLOCK", help="the first block of each following stage")
     q.add_argument("--out", default=".")
     q.add_argument("--unchecked", action="store_true", help="cut even if nobody has checked this architecture")
-    for name, command, text in (("stage", command_stage, "hold a stage and wait for the coordinator"),
-                                ("guesser", command_guesser, "hold a small model that guesses for a coordinator")):
-        q = add(name, command, text, machine)
+    for name, command, text in (("stage", command_stage, "hold a stage and wait for `run` or `bench` on another machine"),
+                                ("guesser", command_guesser, "hold a small model with the same words, which guesses for `run` or `bench` on another machine")):
+        q = add(name, command, text, machine, listening)
         q.add_argument("model")
-        q.add_argument("--listen", type=home_address, required=True, metavar="IP:PORT", help="this machine's own address on the home network")
-        q.add_argument("--allow", type=private, required=True, metavar="IP", help="the one machine that may connect")
-        q.add_argument("--hours", type=float, default=2, help="it stops by itself after this (default 2)")
     q = add("run", command_run, "write a text", far, machine)
     one = q.add_mutually_exclusive_group(required=True)
     one.add_argument("--prompt")
@@ -718,6 +1011,77 @@ def parser():
     one.add_argument("--prompt", default="The three machines stood on one desk and")
     one.add_argument("--prompt-file", help="a longer text; qwen4exp leaves words out of its attention only after 2,048, so give it more than that")
     q.add_argument("--words", type=int, default=48)
+
+    def holder(q, needed=True):   # a machine that holds parts
+        anywhere(q, needed, "b13880")
+        q.add_argument("--expert-cache", type=within(0, 1 << 30, int), nargs="+", default=[0], metavar="MIB", help="graphics memory for the busiest experts (several parts here: one size for each)")
+        q.add_argument("--expert-ram", type=within(0, 1 << 30, int), nargs="+", default=[0], metavar="MIB", help="llama.cpp's tier of experts in RAM, between the card and the disk")
+        q.add_argument("--engram", metavar="FILE", help="the file with the lookup table, for the part that needs it; it is read where it is")
+        q.add_argument("--batch", type=within(1, 31, int), default=31, help="words read at once, at most 31 (default); fewer if the expert cache is small")
+        q.add_argument("--words-back", type=within(0, 29, int), metavar="N", help="how many words can be taken back; `write --ahead 1` needs one on the first machine (default 4, with small batches fewer, "
+                       "but at least 1 if the expert cache has room for 3 words at once)")
+        q.add_argument("--no-card", action="store_true", help="compute on the processor although there is a card")
+        q.add_argument("--no-pinning", action="store_true", help="without --expert-ram, Windows would pin experts of the first blocks in RAM: do not")
+        q.add_argument("--log", metavar="FILE", help="all messages of llama.cpp")
+        q.add_argument("--show", type=int, choices=(2, 3, 4), default=3, help="which of them to show here: 2 all, 3 warnings (default), 4 errors. What concerns the expert cache is always shown")
+
+    def chained(q):
+        q.add_argument("--far", type=address, action="append", default=[], metavar="HOST:PORT", help="a machine where `latarnik hold` runs; repeat it, in order")
+        q.add_argument("--here", type=blocks_from, nargs="+", required=True, metavar="BLOCKS", help="the blocks that this machine holds, for example 27-39; several parts: 0-26 27-39")
+        q.add_argument("--patience", type=within(1, 1e6), default=900, help="seconds to wait for one answer (default 900)")
+        q.add_argument("--lines", metavar="CSV", help="add a line for every batch and machine: milliseconds, bytes from the disk, free memory")
+
+    def wrapped(q):
+        q.add_argument("--template", choices=TEMPLATES, default="none", help="how the prompt is wrapped; `deepseek` for DeepSeek-V4.1")
+        q.add_argument("--words", type=int, default=64, help="how many tokens to write (default 64)")
+
+    def files(q):
+        q.add_argument("folder", help="the folder with the block files")
+        q.add_argument("--also", nargs="+", default=[], metavar="FOLDER", help="more folders with files of the same model, for example on another drive")
+    q = add("blocks", command_blocks, "cut a very large model (deepseek41) into files of one block")
+    q.add_argument("model")
+    one = q.add_mutually_exclusive_group(required=True)
+    one.add_argument("--out", metavar="FOLDER")
+    one.add_argument("--sums", metavar="JSON", help="write no blocks, only the checksums that they would have, for `check --against` on other machines")
+    q.add_argument("--blocks", type=blocks_from, help="only these, for example 24-26 (default all)")
+    q = add("check", command_check, "are the block files complete?", files)
+    q.add_argument("--quick", action="store_true", help="only lengths and samples")
+    q.add_argument("--against", metavar="JSON", help="the checksums from `blocks --sums`: was the same read from the drive here as there?")
+    q = add("share", command_share, "lay a third of every block on the other of two drives, so that both read at the same time", files)
+    q.add_argument("blocks", type=blocks_from, help="for example 0-26")
+    q = add("part", command_part, "make a part from block files, and say which files it is made of", files)
+    q.add_argument("blocks", type=blocks_from)
+    q.add_argument("--engram", metavar="FILE")
+    q = add("hold", command_hold, "hold a part and wait for `write` or `compare` on another machine", files)
+    q.add_argument("blocks", type=blocks_from)
+    holder(q)
+    listening(q)
+    q = add("drafter", command_drafter, "hold the draft model DSpark, which guesses for `write --ahead 1` on another machine", lambda q: anywhere(q, builds="b13880"), listening)
+    q.add_argument("files", nargs="+", metavar="GGUF", help="the draft model, then NAME.words.gguf and NAME.output.gguf of the big model")
+    q.add_argument("--together", type=within(1, 1 << 30, int), metavar="N", help="how many words it guesses together (default: as many as in its training, 5). Only the first is used; fewer are faster")
+    q = add("write", command_write, "write texts with a model in parts; without a prompt it asks for them", files, chained, holder, wrapped)
+    one = q.add_mutually_exclusive_group()
+    one.add_argument("--prompt", nargs="+")
+    one.add_argument("--prompt-file", nargs="+")
+    q.add_argument("--ahead", type=int, choices=(0, 1), default=0, help="1: while this machine finds out the next word, the first one already works on a guess. That helps when a text "
+                   "repeats itself, as edited code does; the words and their scores stay the same (default 0)")
+    q.add_argument("--drafter", type=address, metavar="HOST:PORT", help="for --ahead 1: a machine where `latarnik drafter` runs. It guesses what cannot be copied")
+    q.add_argument("--least", type=within(0, 1), default=0.0, metavar="0..1", help="use a guess of the drafter only if it is at least so sure (default 0: always)")
+    q.add_argument("--wrong-every", type=within(0, 1 << 30, int), default=0, metavar="N", help="for tests of --ahead 1: make every Nth guess a wrong one. The checksums in --out must stay the same")
+    q.add_argument("--out", metavar="JSON", help="save the texts, with a checksum of the scores of every word")
+    q = add("reference", command_reference, "let the whole model write, and save words and scores for `compare`", files)
+    holder(q, needed=False)
+    wrapped(q)
+    q.add_argument("--server", metavar="URL", help="ask a running llama-server instead, for example http://127.0.0.1:8080")
+    one = q.add_mutually_exclusive_group(required=True)
+    one.add_argument("--prompt")
+    one.add_argument("--prompt-file")
+    q.add_argument("--out", required=True, metavar="JSON")
+    q = add("compare", command_compare, "feed the parts with a saved reference and compare words and scores, with a control that must fail", files, chained, holder)
+    q.add_argument("--reference", required=True, metavar="JSON")
+    q.add_argument("--one-by-one", action="store_true", help="only one part is in memory at a time")
+    q.add_argument("--exact", action="store_true", help="for a reference of our own from THIS machine with the same settings: not the smallest difference is allowed")
+    q.add_argument("--out", metavar="JSON", help="save all numbers")
     return p
 
 
@@ -727,6 +1091,9 @@ def main(argv=None):
             stream.reconfigure(encoding="utf-8", errors="replace")
     a = parser().parse_args(argv)
     try:
+        for name in ("log", "lines", "sums") + ("out",) * (a.command in ("bench", "write", "reference", "compare")):   # not after half an hour of work
+            if getattr(a, name, None):
+                os.makedirs(os.path.dirname(os.path.abspath(getattr(a, name))), exist_ok=True)
         a.run(a)
     except (EOFError, ValueError, RuntimeError, OSError) as problem:   # expected trouble: a sentence, not a traceback
         why = f" ({problem.__cause__})" if problem.__cause__ else ""

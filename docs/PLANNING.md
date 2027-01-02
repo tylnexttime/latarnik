@@ -1,5 +1,8 @@
 # Where to cut?
 
+This page is for models that are cut into stages ([STAGES.md](STAGES.md)). There are no plans yet for DeepSeek-V4.1 in files of one block:
+[BLOCKS.md](BLOCKS.md) says which cuts we tried.
+
 `latarnik plan` proposes where to cut a model, how many blocks each machine gets, which experts stay in RAM, and whether a
 machine should be left out. It does not know your machines. They are measured first, and in the end a short real run says
 whether the plan was right.
@@ -140,7 +143,7 @@ blocks on the processor may be enough for you, ask it first.
   plan keeps as few experts in RAM as possible. It does not plan llama.cpp's expert cache, but reminds you to try it.
 - **A guesser on a machine of its own** (`--far-guesser`). `measure` and `plan` know only a guesser on the last machine. So
   measure B without `--guesser`, and take the plan for plain writing. Start the guesser on a machine that is not in the plan
-  (open its port first, as in step 3 of the README), and add `--far-guesser ADDRESS:PORT` to the `bench --plan` line. That run
+  (open its port first, as in step 3 of [STAGES.md](STAGES.md#step-3-open-one-port)), and add `--far-guesser ADDRESS:PORT` to the `bench --plan` line. That run
   compares writing *without* guesses with the plan, and tells you whether the guesser helps. If it does, you get no advice about
   another cut: with good guesses the slowest machine sets the pace, so a more even cut may be better than the planned one, and
   nobody has measured that. Try one by hand. If the guesser must run on a machine of the plan, start it there before you

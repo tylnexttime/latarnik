@@ -1,0 +1,82 @@
+edition,text,answer,runs,words_written
+4 bits,hello,1,4bit-two 4bit-two-tier12 4bit-two-shared 4bit-three-blocks 4bit-two-reader 4bit-two-cure 4bit-ahead-none 4bit-ahead-right,Hello! 👋 How can I help you today?<｜end▁of▁sentence｜>
+4 bits,sea,1,4bit-two 4bit-two-tier12 4bit-two-shared 4bit-three-blocks 4bit-two-reader 4bit-two-cure 4bit-ahead-none 4bit-ahead-right,"The sea is salty primarily because of a continuous geological process that has been happening for billions of years: **rainwater eroding rocks and carrying dissolved minerals into the ocean.**
+
+Here is the step-by-step breakdown of how it works:
+
+### 1. Rainwater is slightly acidic
+As rain falls through the atmosphere, it"
+4 bits,python,1,4bit-two 4bit-two-tier12 4bit-two-shared 4bit-three-blocks 4bit-two-reader 4bit-two-cure 4bit-ahead-none 4bit-ahead-right,"# Removing Duplicates from a List
+
+Here are several approaches, from simplest to most flexible:
+
+## 1. Using `dict.fromkeys()` (Preserves Order)
+
+```python
+def remove_duplicates(lst):
+    """"""Remove duplicates while preserving original order.""""""
+    return list(dict.fromkeys(lst))
+```
+
+**"
+4 bits,cable,1,4bit-two 4bit-two-tier12 4bit-two-shared 4bit-two-reader,"The cable was orange, thick as a thumb, and it ran from the kitchen window of number 14 to the bedroom window of number 16, sagging in a gentle curve over the narrow strip of garden between them.
+
+It had been there for three days before anyone mentioned it.
+
+Mrs. Achebe noticed it"
+4 bits,lighthouse,1,4bit-two-tier12 4bit-two-shared 4bit-two-reader,"A lighthouse turns its light so that a single lamp can sweep a beam across the whole horizon, letting sailors see it from many directions rather than only along one narrow line. Each lighthouse is given its own ""character""—a distinctive pattern of flashes, such as a certain number of flashes in a fixed period, a particular color"
+4 bits,lighthouse,2,4bit-three-blocks,"A lighthouse turns its light so that a single lamp can sweep a beam across the whole horizon, letting sailors see it from many directions rather than only along one narrow line. Each lighthouse is given its own distinctive pattern—such as the timing of its flashes, the color of the light, or a unique sequence of flashes and"
+4 bits,cable,2,4bit-three-blocks,"The cable was orange, thick as a thumb, and it ran from the kitchen window of number 14 to the bedroom window of number 16, sagging in a gentle curve across the narrow alley like a clothesline that had given up on laundry.
+
+It began on a Tuesday in November, when Mr. Abern"
+2 bits,lighthouse,1,2bit-two-cut27 2bit-two-cut20 2bit-two-cache11 2bit-two-cure 2bit-two-tier14 2bit-ahead-none 2bit-ahead-right 2bit-ahead-near 2bit-ahead-half 2bit-ahead-strange 2bit-dspark 2bit-dspark-draft1 2bit-dspark-draft3 2bit-joined 2bit-joined-spoiled,"A lighthouse rotates its light because a fixed beam would only warn ships in one direction; by sweeping the beam around, it flashes periodically so that sailors approaching from any bearing can see it and recognize it as a lighthouse. Sailors tell two lighthouses apart by their **characteristics**—the pattern and timing of the"
+2 bits,hello,1,2bit-two-cut27 2bit-two-cut20 2bit-two-cache11 2bit-two-cure 2bit-two-tier14 2bit-ahead-none 2bit-ahead-right 2bit-ahead-near 2bit-ahead-half 2bit-ahead-strange 2bit-dspark 2bit-dspark-draft1 2bit-dspark-draft3 2bit-joined 2bit-joined-spoiled,Hello! How can I help you today?<｜end▁of▁sentence｜>
+2 bits,sea,1,2bit-two-cut27,"The sea is salty primarily because of a combination of processes that have concentrated dissolved minerals in ocean water over billions of years. Here's the breakdown:
+
+## 1. Weathering of Rocks (the main source)
+Rain and rivers continuously erode rocks and soil, dissolving minerals—especially sodium and chloride—and carrying them to"
+2 bits,python,1,2bit-two-cut27 2bit-two-cut20 2bit-two-cache11 2bit-two-cure 2bit-two-tier14 2bit-ahead-none 2bit-ahead-right 2bit-ahead-near 2bit-ahead-half 2bit-ahead-strange 2bit-dspark 2bit-dspark-draft1 2bit-dspark-draft3 2bit-joined 2bit-joined-spoiled,"# Removing Duplicates from a List
+
+Here are several approaches, each with different trade-offs:
+
+## Approach 1: Using `dict.fromkeys()` (preserves order, fast)
+
+```python
+def remove_duplicates(items):
+    """"""Remove duplicates while preserving original order.""""""
+    return list(dict.fromkeys(items"
+2 bits,cable,1,2bit-two-cut27,"The cable was old, a thin black wire strung between the two houses like a slack clothesline. It had been there for years, connecting the kitchen window of one to the bedroom window of the other, a relic of some forgotten arrangement between the families who lived there.
+
+Every evening, the woman in the first house"
+2 bits,sea,2,2bit-two-cut20 2bit-two-cache11 2bit-two-cure 2bit-two-tier14 2bit-ahead-none 2bit-ahead-right 2bit-ahead-near 2bit-ahead-half 2bit-ahead-strange 2bit-dspark 2bit-dspark-draft1 2bit-dspark-draft3 2bit-joined 2bit-joined-spoiled,"The sea is salty primarily because of a combination of processes that have concentrated dissolved minerals in ocean water over millions of years. Here's the breakdown:
+
+## 1. Weathering of Rocks (the main source)
+Rain and rivers continuously erode rocks on land. As water flows over rock, it dissolves minerals—including salts"
+2 bits,cable,2,2bit-two-cut20 2bit-two-cache11 2bit-two-cure 2bit-two-tier14 2bit-ahead-none 2bit-ahead-right 2bit-ahead-near 2bit-ahead-half 2bit-ahead-strange 2bit-dspark 2bit-dspark-draft1 2bit-dspark-draft3 2bit-joined 2bit-joined-spoiled,"The cable was old, a thin black wire strung between the two houses like a slack clothesline. It had been there for years, connecting the kitchen window of one to the bedroom window of the other, and nobody remembered who had strung it or why.
+
+Every evening, the woman in the first house would sit"
+4 bits,lighthouse,3,4bit-two-cure 4bit-ahead-none 4bit-ahead-right,"A lighthouse turns its light so that a single lamp can sweep a beam across the whole horizon, letting sailors see it from many directions rather than only along one narrow line. Each lighthouse is given its own distinctive pattern—called its character—such as a particular sequence of flashes, a color, or a timing rhythm. A"
+4 bits,cable,3,4bit-two-cure 4bit-ahead-none,"The cable was a black, skinny thing, a stray thread of the world, strung between the peeling clapboard of Mrs. Gable’s house and the new, vinyl-sided monstrosity the Hendersons had built. It sagged in the middle, a tired smile against the grey sky.
+
+It"
+2 bits,long,1,2bit-long-none 2bit-long-dspark,"## 1. How much of the change can be blamed on the sinking quay, and for which years?
+
+**The story does not give enough to calculate this.** It gives the size of the sinking — eleven centimetres since the quay was finished — but not:
+
+- the year the quay was finished;
+- the year the instrument was moved from the quay to the rock below the church;
+- which of the thirty-one surviving booklet years fall before and after that move;
+- whether the wall table and the old booklets were read from the same instrument, or from different ones.
+
+So Odile cannot say, from what"
+2 bits,"long, cut",1,2bit-over512-none 2bit-over512-dspark 2bit-over512-wrong," said that the land was sinking. The whole coast was sinking, a few millimetres a year, and the tide tables had to be corrected for it. He showed her the correction in the margins of the new tables, and she went home and wrote it all down.
+
+She wrote it down again the next year,"
+2 bits,long,2,2bit-pieces-long,"## 1. How much of the change can be blamed on the sinking quay, and for which years?
+
+**Only part of it, and the story does not let us separate the parts year by year.**
+
+The quay sank by **11 centimetres** after it was built. The tide tables were measured at the quay for the **first half** of the years covered by the harbour master's list, and at rock below the church for the **second half**. So the readings from the quay years are too high by up to 11 cm relative to the rock readings — but only by however much the quay had"
+2 bits,story,1,2bit-pieces-story,"1. The consul asked where he was from, where he had worked, whether he had served and had testimonials of honorable government service, whether he could climb the tower daily (sound legs), and whether he knew sea service. Skavinski showed a faded strip of silk with crosses/testimonials: one from 1830, a Spanish one from the Carlist War, a French Legion one, one from Hungary, and noted he later fought in the States against the South.
+
+2. His attempts to settle were repeatedly ruined: e.g., a ranch in California was ruined by drought; his raft/trading venture in Brazil was wrecked on the Amazon; his forge in Helena, Arkansas, burned in a great fire. (Also: gold-miner in Australia, diamond-digger in Africa"

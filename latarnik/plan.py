@@ -549,7 +549,7 @@ def commands(size, datas, plan, model, plan_file, template="none", addresses=Non
     role = lambda s: "last" if s["end"] == size["blocks"] else "far"
     data = {s["name"]: next(d for d in datas if d["name"] == s["name"] and d["role"] == role(s)) for s in parts}
     last, addresses = parts[-1]["name"], addresses or {}
-    ip, port = lambda name: addresses.get(name, (f"{name}_ADDRESS",))[0], lambda name: addresses.get(name, (0, 50100))[1]
+    ip, port = lambda name: addresses.get(name, (f"{name}_ADDRESS",))[0], lambda name: addresses.get(name, (0, 45100))[1]
     setting = lambda s: ["--context", data[s["name"]]["context"], "--threads", data[s["name"]]["threads"]] + (["--experts-in-ram", s["in_ram"]] if s["in_ram"] else [])
     out.append(("On the machine that has the model", quoted(["latarnik", "slice", model, "--at", *plan["cuts"], "--out", "parts"] + ["--unchecked"] * unchecked)))
     files = {}

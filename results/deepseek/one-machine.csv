@@ -1,0 +1,65 @@
+step,run,round,edition,batch,cache_a_mib,tier_a_mib,ssds_a,cure,guesses,text,words_per_second,remark,first_word_s,words_out,source
+1,reference-4bit-llama-server,1,4 bits,31,6500,8192,,no,none,lighthouse,0.9548753060924787,llama.cpp's own server; the first text after a start,24.983527,64,raw file
+1,reference-4bit,1,4 bits,31,6500,8192,,no,none,lighthouse,0.9922304231452334,Latarnik with the whole model; the first text after a start,23.8185811000003,64,raw file
+4,4bit-alone-morning,1,4 bits,31,6500,12288,blocks on both,no,none,hello,1.06,,,,log book
+4,4bit-alone-morning,1,4 bits,31,6500,12288,blocks on both,no,none,sea,1.09,,,,log book
+4,4bit-alone-morning,1,4 bits,31,6500,12288,blocks on both,no,none,python,0.98,,,,log book
+4,4bit-alone-morning,1,4 bits,31,6500,12288,blocks on both,no,none,cable,1.05,,,,log book
+6,4bit-alone-shared,1,4 bits,31,6500,12288,blocks 0-31 each on both,no,none,sea,1.31,,10.96,64,raw file
+6,4bit-alone-shared,1,4 bits,31,6500,12288,blocks 0-31 each on both,no,none,python,1.147,,14.99,64,raw file
+6,4bit-alone-shared,1,4 bits,31,6500,12288,blocks 0-31 each on both,no,none,cable,1.225,,15.98,64,raw file
+6,4bit-alone-shared,1,4 bits,31,6500,12288,blocks 0-31 each on both,no,none,hello,1.242,,8.6,12,raw file
+6,4bit-alone-shared,1,4 bits,31,6500,12288,blocks 0-31 each on both,no,none,lighthouse,1.296,,25.31,64,raw file
+9,reference-2bit-batch5,1,2 bits,5,6500,,,no,none,lighthouse,2.050074528182099,"Latarnik with the whole model, made as a reference; the first text after a start",22.33361650002189,64,raw file
+9,reference-2bit-batch2,1,2 bits,2,,,,no,none,lighthouse,2.052580826184897,"Latarnik with the whole model, made as a reference; the first text after a start",18.748090000008233,64,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",no,none,sea,3.061,,3.76,64,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",no,none,python,2.622,,7.14,64,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",no,none,cable,3.199,,7.24,64,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",no,none,lighthouse,3.34,,13.64,64,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",no,none,hello,3.074,,4.12,10,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",yes,none,sea,5.337,,1.94,64,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",yes,none,python,4.763,,3.86,64,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",yes,none,cable,5.517,,3.75,64,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",yes,none,lighthouse,5.692,,7.48,64,raw file
+13,2bit-alone,1,2 bits,3,8500,12288,"0-19 on the fast one, 20-39 on the slow one",yes,none,hello,5.31,,2.13,10,raw file
+16,4bit-alone-cure,1,4 bits,5,6500,14336,blocks on both,yes,none,sea,1.376,the slow SSD was in its slow phase for some or all of it,7.35,64,raw file
+16,4bit-alone-cure,1,4 bits,5,6500,14336,blocks on both,yes,none,python,1.419,the slow SSD was in its slow phase for some or all of it,11.82,64,raw file
+16,4bit-alone-cure,1,4 bits,5,6500,14336,blocks on both,yes,none,cable,1.36,the slow SSD was in its slow phase for some or all of it,12.14,64,raw file
+16,4bit-alone-cure,1,4 bits,5,6500,14336,blocks on both,yes,none,lighthouse,2.046,,17.18,64,raw file
+16,4bit-alone-cure,1,4 bits,5,6500,14336,blocks on both,yes,none,hello,1.333,,6.0,12,raw file
+16,4bit-alone-cure,2,4 bits,5,6500,14336,blocks on both,yes,none,sea,2.232,,4.96,64,raw file
+16,4bit-alone-cure,2,4 bits,5,6500,14336,blocks on both,yes,none,python,2.002,,9.42,64,raw file
+16,4bit-alone-cure,2,4 bits,5,6500,14336,blocks on both,yes,none,cable,2.264,,8.42,64,raw file
+16,4bit-alone-cure,2,4 bits,5,6500,14336,blocks on both,yes,none,lighthouse,2.367,,15.43,64,raw file
+16,4bit-alone-cure,2,4 bits,5,6500,14336,blocks on both,yes,none,hello,2.388,,4.22,12,raw file
+16,4bit-alone-cure,3,4 bits,5,6500,14336,blocks on both,yes,none,sea,2.105,,5.21,64,raw file
+16,4bit-alone-cure,3,4 bits,5,6500,14336,blocks on both,yes,none,python,1.5,the slow SSD was in its slow phase for some or all of it,9.36,64,raw file
+16,4bit-alone-cure,3,4 bits,5,6500,14336,blocks on both,yes,none,cable,2.164,,9.21,64,raw file
+16,4bit-alone-cure,3,4 bits,5,6500,14336,blocks on both,yes,none,lighthouse,2.226,,17.47,64,raw file
+16,4bit-alone-cure,3,4 bits,5,6500,14336,blocks on both,yes,none,hello,2.277,,4.49,12,raw file
+16,4bit-alone-cure,4,4 bits,5,6500,14336,blocks on both,yes,none,sea,1.632,the slow SSD was in its slow phase for some or all of it,5.19,64,raw file
+16,4bit-alone-cure,4,4 bits,5,6500,14336,blocks on both,yes,none,python,1.557,the slow SSD was in its slow phase for some or all of it,9.74,64,raw file
+16,4bit-alone-cure,4,4 bits,5,6500,14336,blocks on both,yes,none,cable,1.516,the slow SSD was in its slow phase for some or all of it,9.62,64,raw file
+16,4bit-alone-cure,4,4 bits,5,6500,14336,blocks on both,yes,none,lighthouse,2.282,,15.73,64,raw file
+16,4bit-alone-cure,4,4 bits,5,6500,14336,blocks on both,yes,none,hello,2.308,,4.38,12,raw file
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,none,sea,5.13,cache and tier were not noted again,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,none,python,4.16,cache and tier were not noted again,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,none,cable,4.80,cache and tier were not noted again,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,none,lighthouse,5.17,cache and tier were not noted again,,,raw file (printed lines)
+22,2bit-alone-guessing,2,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,none,sea,5.14,cache and tier were not noted again,,,raw file (printed lines)
+22,2bit-alone-guessing,2,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,none,python,3.69,cache and tier were not noted again,,,raw file (printed lines)
+22,2bit-alone-guessing,2,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,none,cable,4.99,cache and tier were not noted again,,,raw file (printed lines)
+22,2bit-alone-guessing,2,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,none,lighthouse,4.98,cache and tier were not noted again,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,"free guesses, as often right as DSpark",sea,4.45,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,"free guesses, as often right as DSpark",python,4.72,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,"free guesses, as often right as DSpark",cable,5.04,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,"free guesses, as often right as DSpark",lighthouse,5.27,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,every guess right,sea,6.65,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,every guess right,python,5.51,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,every guess right,cable,6.68,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,every guess right,lighthouse,7.11,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,every guess wrong,sea,3.02,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,every guess wrong,python,2.45,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,every guess wrong,cable,3.20,the true word and the guess in one batch of 2,,,raw file (printed lines)
+22,2bit-alone-guessing,1,2 bits,3,,,"0-19 on the fast one, 20-39 on the slow one",yes,every guess wrong,lighthouse,2.92,the true word and the guess in one batch of 2,,,raw file (printed lines)
+23,reference-2bit-long,1,2 bits,3,,,,not noted,none,long,3.827304983427323,"Latarnik with the whole model, made as a reference; 889 words read",208.7511847000278,128,raw file

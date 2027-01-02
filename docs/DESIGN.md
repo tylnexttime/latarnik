@@ -2,6 +2,10 @@
 
 The times and memory sizes on this page are from our notes of the day; most of them are not in `results/`.
 
+There are two ways to cut a model. Most of this page is about **stages**, where every machine gets one file. **Files of one
+block**, for DeepSeek-V4.1, work in another way and have their own section: [the side door](#the-side-door-deepseek-v41). The last
+section says [which file does what](#which-file-does-what).
+
 ## Where the time goes
 
 Per token, a model cut into stages costs the computing of every stage plus one trip through the network. On our cable a
@@ -76,7 +80,7 @@ that is slow. With an expert cache, b13880 pins experts in RAM while it loads, f
 minus 4 GiB, and the system cannot drop those. If the others are more than 1.2 times the RAM that is then available, it reads them
 past the system's cache of files each time, and the warm-up does not help them. The large word table is mapped too, and only the rows
 that the text needs are read. b13880 also has a RAM tier of its own between the expert cache and the file (`moe_cache_host_size`); the
-commands of this version leave it off. In the 68 GB runs ([RESULTS.md](RESULTS.md), section 5) the second laptop used it, with
+commands for stages leave it off (`hold` and `write` have it, as `--expert-ram`). In the 68 GB runs ([RESULTS.md](RESULTS.md), section 5) the second laptop used it, with
 9,000 MiB, and without it a short test was 6 to 9% slower.
 
 *No way back.* A running state cannot be rewound to any earlier word. Between texts everything is forgotten, and that works. But no
@@ -101,6 +105,92 @@ six of seven texts, and a largest difference of 0.54 on the seventh ([RESULTS.md
 attention to leave words out (more than 2,048). `latarnik verify WHOLE PART1 PART2` with the patched library is the test to run
 first. On a real model its short text says nothing about that last point: give it a text of more than 2,100 tokens with
 `--prompt-file TEXT --context 4096`. (The toy keeps only 16 words, so its tests do cover this.)
+
+### The side door: DeepSeek-V4.1
+
+llama.cpp can call a function of ours after any step of its computation (`cb_eval`, a public setting). There we may read a step's
+result, or write over it. So a later part needs no patched library: it runs the **words**, as if it were a whole model, and where its
+first block takes its rows we put in what really came out of the block before. `latarnik/doors.py` says for every architecture which
+steps these are, `latarnik/part_engine.py` does the work. For DeepSeek-V4.1 (`latarnik/deepseek41.py`) this passes between two parts:
+
+| | Numbers per word | Out of the last block | Into the first block |
+|---|---|---|---|
+| the words themselves | 1 | | the normal input |
+| four streams of rows | 4 x 5,120 | `l_out` | `hc_init` |
+| how to add the streams up | 4 | the **second** `hc_pre` | `hc_attn_pre-0`, as the finished sum |
+| the source's compressed row, if the cut is between two sources | 512 | `comp_latent` | `comp_latent-0` |
+| which earlier rows were picked, unless the first block picks itself | up to 512 | `idx_top_k` | `idx_top_k-0` |
+
+*Why words, and not rows.* Fed with rows, the library would leave out the lookup of word groups and take the router for pictures, and say nothing.
+
+*A cut between two sources.* Only blocks 2, 8, 14 and 20 write the memory of compressed earlier words that the others read. If a part
+begins elsewhere, its first block also plays the source: it gets a copy of the source's small tensors (8.6 MB), so that the library
+builds this memory, and we put the true numbers in. Possible before blocks 1, 2, 8, 14 and 20 to 39. In blocks 2 to 19 one
+row stands for two words, and we refuse cuts inside those groups.
+
+*Stopping early.* The library wants an output table in every part, and computes the scores of any word that is wanted. A part that hands
+on rows gets a table of zeros, and when everything has been read, our function says "stop".
+
+*One word ahead.* With two machines each one waits while the other computes. While a prompt is read, nobody has to: up to four batches are on
+the way, and the first machine computes the next one while the last is busy with the one before. When a text is written, the next word is not known yet. With
+`latarnik write --ahead 1` the first machine gets a guess for it, copied from earlier in the text (see "Guessing ahead" below) or made by a draft model (see below), and begins at once. If the guess was right, neither
+machine has waited. If it was wrong, the epoch rises, the right word follows, and the useless answer is thrown away. Three rules keep the scores the same to the last bit:
+
+- A guess travels alone. In a batch with the true word it would be computed by another routine: two true words in one batch already round differently from one and one.
+- At most one word is unconfirmed. The library takes back only words of the last batch, and only once.
+- The parts after the first compute nothing but true words. So only the first one ever has to go back.
+
+After a batch that stopped half-way the library would go back without an error, and what follows is wrong (on the toy by up to 0.9). So a part then refuses everything but a new text.
+
+*Who guesses?* DSpark, the draft model that DeepSeek trained for this model, on a machine of its own (`latarnik drafter`). It does not read the text as we do. For every true word it takes what
+goes into blocks 37, 38 and 39, the mean of the four streams each time. The last part computes that anyway and sends it: 61 KB per word. From the last 128 of these rows and the newest
+word it guesses five words together, as in its training, and we use the first. The library has the model but not the loop around it, so `latarnik/dspark.py` follows the order of calls in
+llama.cpp's `common/speculative.cpp`. If something can be copied from earlier in the text, the copy goes first. If the drafter goes away, the text goes on without guesses.
+
+*Files.* A part is a small file with its settings and its copies, and one file per block, in any folders. Every block file says which block of which
+model it is, how long it is and what its checksum is, and the numbers of all blocks are checked before llama.cpp sees them: with a wrong
+number a block would run twice, or not at all, without any error.
+
+*Settings that matter.* At most 31 words in a batch: from 32 on CUDA makes room for a copy of all experts of a block. `swa_full` off: it
+would copy the whole window for every word. `n_rs_seq` is 4, so up to 4 words of the last batch can be taken back (with batches
+of 5 words or fewer it is less, but at least the one that `--ahead 1` needs: llama.cpp must be ready for two words more than that at once, or it ends the whole program.
+If the expert cache has no room for 3 words at once, no word can be taken back. The part says so and runs all the same, because only the first one ever goes back). No
+text over 16,384 words: beyond that block 20 leaves some rows out, and a part behind it would not know which. And `GGML_CUDA_MMQ_PREC=q8`, which
+Latarnik sets itself: in batches of more than 8 words the cards of the RTX 50 generation otherwise round what goes into 4-bit experts to 4 bits as well.
+
+*What nobody else would notice.* A broken number (NaN) makes word 0 the best one for ever, without an error: every part looks at what comes in and goes out, and
+names the blocks. The doors are known for one release, so a part says which library it has. A damaged block file gives wrong words, and so does an unfinished lookup table, in
+which `latarnik` looks for empty pieces. If a fault begins late in a text, the middle difference stays 0: so the worst tenth counts too, and on one machine every difference.
+
+**Shown with a toy model** (1 January 2027; random weights, the real structure and the real types of tensors):
+
+- Parts against the whole on the same machine, difference of all scores: **0.0**. On the processor with 13 different sets of cuts. On the 8 GB laptop card
+  with three to four, with the experts in RAM, with llama.cpp's expert cache, and with its RAM tier and its direct reading from the disk;
+  with the head sizes of the real model too, because only then does a card use flash attention.
+- llama-server with the whole toy on that card against two parts over a connection on the same card: 1e-6. That needs the same batches (`--ctx-checkpoints 0`) and, on
+  that card, the same `GGML_CUDA_MMQ_PREC=q8` in the server's shell: without it the difference was 0.18 in the middle, as large as without the four weights.
+  With its default the server cuts the end of a prompt differently, and that alone moved the scores by 0.05 in the middle: more than a real mistake.
+- Without the four weights the scores differ by up to 0.2 to 1.4, depending on the cut, and yet 66 to 99% of the best words stay the same. The first
+  `hc_pre` instead of the second is such a mistake too. So `latarnik compare` looks at scores, not at words.
+- Being called after every step costs 1.1 to 2.9 ms per word for all 40 blocks, where the toy itself needs 6 to 9 ms.
+- With the real types and experts on that card, the middle distance from the same model in 32-bit numbers was 0.43 by default and 0.20 with
+  `GGML_CUDA_MMQ_PREC=q8`; the processor's was 0.26. (A random model makes much of small differences. A trained one should not.)
+- The real model's settings and the shapes and types of all its 1,043 tensors, in empty files: the official library accepted the parts 0-26, 27-39, 0-23, 24-26 and 0-39.
+- The same engine ran the toy `qwen4exp` in two and three parts on the official library, difference 0.0. The commands do not offer that yet.
+- One word ahead, on the processor, two cuts, over a local connection, 400 words each: all guesses right, all wrong (398 times gone back), and a random half, some of them overtaken by
+  the truth. Every score differs by 0.0 from writing without guesses. The control, in which the last part gets the rows of the wrong guess, differs by 2.
+
+**Shown with the real model** (2 January 2027; [DEEPSEEK.md](DEEPSEEK.md#are-the-words-right) has the numbers and their conditions):
+
+- Parts against the whole model on the same card: largest difference 0, at 64 places with 4 bits (cut before 27) and at 78 with 2 bits (cut before 27, batches of 2 words).
+- Over two laptops, whose cards round differently, against the whole model on one of them: five checks. Our rule asks that a control with a built-in mistake is at least ten times worse. Both checks with the
+  cut before 20 passed it, one of them with words up to number 1,017. The three with the cut before 27 did not: there the control was only 1.8 to 8.3 times worse in the middle.
+- One word ahead, over two laptops and with DSpark on the GTX 1070: the checksums of all scores were the same as without guesses at 2,588 of 2,588 words, 1,088 times after a wrong guess had been computed and taken back.
+- Version 0.3.0 itself, over two laptops with the real 2-bit edition: the five texts twice, 266 of 266 checksums as before the two lines were joined, with 1 and 129 wrong guesses taken back.
+
+**Not shown:** the scores of three parts that all compute, texts beyond 1,017 words with this version, and other graphics cards than our three. In the joined program 0.3.0 the drafter has run on a card with a
+toy model only, and stages have not run again with a real model. To test one word ahead on your
+machines, write the same text with `--out a.json --ahead 0` and with `--out b.json --ahead 1 --wrong-every 2`: all `checksums` must be equal, and `taken_back` must not be 0.
 
 ## The wire
 
@@ -191,3 +281,26 @@ the 4B model the texts parted at places where the two best scores were 0.001 to 
 somewhere. In both tests the same settings gave different texts from run to run on four of seven tasks, because batches depend on
 when things arrive. We have not measured the distances
 there.
+
+## Which file does what
+
+| File in `latarnik/` | What it does | Used for |
+|---|---|---|
+| `__main__.py` | the commands and their options | both |
+| `engine.py` | loads the official library and knows the layout of its settings | both |
+| `wire.py` | the messages between machines | both |
+| `stage.py` | waits for one address, answers it, and stops when its time is over | both |
+| `guess.py` | copying, and the small model on the same machine | both |
+| `gguf.py` | reads GGUF files, cuts stages, writes patterns | stages |
+| `keeper.py` | the coordinator: the last stage, the guesses, and the truth | stages |
+| `far_guess.py` | the small model on a machine of its own | stages |
+| `warm.py` | reads the experts into RAM before the first word | stages |
+| `measure.py` | trial stages on this machine; free RAM and free graphics memory | stages (the memory readers: both) |
+| `plan.py` | where to cut | stages |
+| `parts.py` | files of one block, their checksums, parts, sharing between two drives | files of one block |
+| `doors.py`, `deepseek41.py` | what passes between two parts, and which cuts are possible | files of one block |
+| `part_engine.py` | runs one part, and reads and writes at the side door | files of one block |
+| `part_chain.py` | the coordinator for parts, and one word ahead | files of one block |
+| `dspark.py` | the draft model | files of one block |
+| `meter.py` | what a batch cost: milliseconds, bytes from the disk, free memory (`--lines`) | files of one block |
+| `reference.py` | are the parts right? The comparison with the whole model | files of one block |

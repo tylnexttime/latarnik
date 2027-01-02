@@ -514,15 +514,15 @@ class TestThreeMachines(unittest.TestCase):
         self.assertEqual(["limit" in d for d in result["cards"]], [False, True, False])
 
     def test_the_lines(self):
-        lines = commands(self.size, self.datas, self.plan, "/models/my big one.gguf", "plan.json", "gemma4", dict(A=("192.0.2.1", 50100), B=("192.0.2.2", 50100)))
+        lines = commands(self.size, self.datas, self.plan, "/models/my big one.gguf", "plan.json", "gemma4", dict(A=("192.0.2.1", 45100), B=("192.0.2.2", 45100)))
         text = [line for _, line in lines]
         self.assertEqual([where for where, _ in lines], ["On the machine that has the model", "Copy", "Copy", "On A", "On C", "On B"])
         self.assertIn('slice "/models/my big one.gguf" --at 28 43 --out parts', text[0])
-        self.assertIn("--listen 192.0.2.1:50100 --allow 192.0.2.2", text[3])
+        self.assertIn("--listen 192.0.2.1:45100 --allow 192.0.2.2", text[3])
         self.assertIn('"my big one.stage2of3.gguf"', text[4])
-        self.assertIn("--listen C_ADDRESS:50100", text[4])
+        self.assertIn("--listen C_ADDRESS:45100", text[4])
         self.assertIn('"parts/my big one.stage3of3.gguf"', text[5])
-        self.assertIn("--stage 192.0.2.1:50100 --stage C_ADDRESS:50100", text[5])
+        self.assertIn("--stage 192.0.2.1:45100 --stage C_ADDRESS:45100", text[5])
 
     def test_a_file_name_is_only_a_name(self):
         """Tried in cmd, PowerShell and sh: in double quotes these mean something in at least one of them, so they are never printed."""

@@ -93,9 +93,9 @@ class SmallToy:
         return scores if self.random.random() < self.rate else np.roll(scores, 1, axis=1)
 
 
-def start(model, session=None, say=lambda *_: None):
+def start(model, session=None, say=lambda *_: None, seconds=60):
     got, known = threading.Event(), []
-    threading.Thread(target=serve, args=(model, ("127.0.0.1", 0), "127.0.0.1", 60), daemon=True,
+    threading.Thread(target=serve, args=(model, ("127.0.0.1", 0), "127.0.0.1", seconds), daemon=True,
                      kwargs=dict(about="toy", session=session, say=say, ready=lambda a: (known.append(a), got.set()))).start()
     got.wait(5)
     return known[0]
@@ -399,6 +399,23 @@ class TestStage(unittest.TestCase):
         done = threading.Event()
         threading.Thread(target=lambda: (serve(Toy("tokens", "rows"), ("127.0.0.1", 0), "127.0.0.1", 1, say=lambda *_: None), done.set()), daemon=True).start()
         self.assertTrue(done.wait(4))
+
+    def test_it_keeps_its_time_with_a_busy_guest_too(self):
+        """One who is never quiet for half a second."""
+        words = np.array([5], np.int32).tobytes()
+        for session, message in ((None, lambda n: HEADER.pack(TOKENS, 0, 1, n, 1) + words),
+                                 (guessing_session, lambda n: HEADER.pack(TELL, 1, n + 1, n, 1) + ABOUT.pack(n + 1, 1.0) + words)):
+            with socket.create_connection(start(Toy("tokens", "scores" if session else "rows"), session, seconds=2), timeout=5) as s:
+                receive(s, HEADER.size + HELLO_BYTES)
+                started, n = time.time(), 0
+                with self.assertRaises((ConnectionError, EOFError)):
+                    while time.time() - started < 6:
+                        s.sendall(message(n))
+                        _, _, _, _, count = HEADER.unpack(receive(s, HEADER.size))
+                        receive(s, 4 * count if session else 4 * 4 * count)
+                        n += 1
+                        time.sleep(0.02)
+                self.assertLess(time.time() - started, 4)
 
     def test_a_lost_stage_is_noticed(self):
         far = toys(2)

@@ -2,6 +2,7 @@
 
 Collected on 1 January 2027 from eight searches. A second reader then opened the sources and tried to refute every claim.
 Most pages were read through a tool that extracts text, so open the source before you quote a number.
+Who made what, and under which licence, is in [CREDITS.md](CREDITS.md). There are also the sources that we read for DeepSeek a day later.
 
 ## What shaped Latarnik
 

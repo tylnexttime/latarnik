@@ -208,6 +208,8 @@ def can_cut(model):
     """Returns (yes, reason)."""
     if "latarnik.first" in model.meta:
         return False, "this is already a stage: cut the whole model again"
+    if model.arch == "deepseek41":   # see parts.py
+        return False, "stages of deepseek41 are made in another way, from files of one block: `latarnik blocks`"
     for key in ("general.tensor_extra.name", "prism.hadamard.version"):
         if key in model.meta:
             return False, f"its settings ({key}) name blocks by their number"
@@ -471,6 +473,9 @@ def same_words(big, small):
     Every token the small model knows must be the same token in the big one. The big one may have more, as long as the
     rest is padding. A wrong list could never change an answer, because every guess is checked, but it would waste time.
     """
+    for g in (big, small):
+        if "tokenizer.ggml.tokens" not in g.meta:
+            raise ValueError(f"{g.path} has no list of words")
     a, b = (g.meta["tokenizer.ggml.tokens"][1] for g in (big, small))
     wrong = sum(x != y for x, y in zip(a, b))
     if wrong:

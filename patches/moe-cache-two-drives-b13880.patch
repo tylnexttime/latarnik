@@ -1,0 +1,49 @@
+diff --git a/src/llama-moe-cache.cpp b/src/llama-moe-cache.cpp
+index 67099e2..746d16c 100644
+--- a/src/llama-moe-cache.cpp
++++ b/src/llama-moe-cache.cpp
+@@ -835,6 +835,36 @@ struct moe_cache_reader {
+         }
+     }
+ 
++    // the matrices of one layer may lie in files on different drives: take the pieces of all files side by side, in proportion to their number,
++    // so that the drives read at the same time instead of one after the other. the order of the uploads does not matter
++    void interleave_files() {
++        std::vector<std::pair<native_file, std::vector<size_t>>> by_file;
++        for (size_t i = 0; i < pieces.size(); ++i) {
++            auto it = std::find_if(by_file.begin(), by_file.end(), [&](const auto & e) { return e.first == pieces[i].fd; });
++            if (it == by_file.end()) {
++                by_file.push_back({ pieces[i].fd, {} });
++                it = std::prev(by_file.end());
++            }
++            it->second.push_back(i);
++        }
++        if (by_file.size() < 2) {
++            return;
++        }
++        std::vector<std::pair<double, size_t>> order;
++        for (const auto & e : by_file) {
++            for (size_t k = 0; k < e.second.size(); ++k) {
++                order.push_back({ (k + 0.5)/e.second.size(), e.second[k] });
++            }
++        }
++        std::stable_sort(order.begin(), order.end(), [](const auto & a, const auto & b) { return a.first < b.first; });
++        std::vector<piece> sorted;
++        sorted.reserve(pieces.size());
++        for (const auto & o : order) {
++            sorted.push_back(pieces[o.second]);
++        }
++        pieces.swap(sorted);
++    }
++
+     // the ranges outside of the mappings with direct I/O are uploaded from their source
+     void upload(ggml_backend_t backend, const std::vector<range> & ranges) {
+         const auto it = stages.find(backend);
+@@ -871,6 +901,7 @@ struct moe_cache_reader {
+                 done += n;
+             }
+         }
++        interleave_files();
+         {
+             std::lock_guard<std::mutex> lock(mutex);
+             state.assign(pieces.size(), 0);

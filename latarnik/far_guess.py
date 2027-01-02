@@ -113,10 +113,12 @@ def guessing_session(model, guest, end, idle, about, say):
         while True:
             more = text and len(text) - known < ahead and not (doubt and len(text) > known) and len(text) < model.context - 1
             while not more or not news.empty():   # the news first, always
+                if time.time() > end:   # asked before every message, because a busy guest never leaves the tray empty
+                    return say("the visit is over: out of time")
                 try:
                     item = news.get(timeout=0.5)
                 except queue.Empty:
-                    if time.time() > end or time.time() - quiet > idle:
+                    if time.time() - quiet > idle:
                         return say("the visit is over: out of time")
                     continue
                 quiet = time.time()

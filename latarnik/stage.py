@@ -3,6 +3,7 @@
 It accepts one address, answers numbers with numbers, runs nothing from the wire, and stops when its time is over.
 It has no password and no encryption. It is made for a home network you trust, and nothing else.
 """
+import errno
 import os
 import queue
 import socket
@@ -14,19 +15,44 @@ import numpy as np
 from .wire import BYE, HEADER, HELLO, HELLO_BYTES, PROTOCOL, ROWS, TOKENS, receive, send, tune
 
 
-def serve(model, address, allow, seconds, about="", idle=900, say=print, ready=None, session=None):
-    """Answer coordinators from `allow` on `address` until `seconds` are over. `session` is what one visit looks like."""
-    end = time.time() + seconds
-    with socket.socket() as door:
+def _open_door(address):
+    door = socket.socket()
+    try:
         # On Windows SO_REUSEADDR would let a second program take the same port. SO_EXCLUSIVEADDRUSE forbids it.
         door.setsockopt(socket.SOL_SOCKET, getattr(socket, "SO_EXCLUSIVEADDRUSE", socket.SO_REUSEADDR), 1)
         door.bind(address)
+        return door
+    except BaseException:
+        door.close()
+        raise
+
+
+def try_door(address, patience=5):
+    """A wrong address, or a stage that still runs in another window, should not cost the minutes that loading takes."""
+    end = time.time() + patience
+    while True:
+        try:
+            return _open_door(address).close()
+        except OSError as problem:
+            if problem.errno == errno.EADDRNOTAVAIL:
+                raise RuntimeError(f"{address[0]} is not an address of this machine: look at --listen") from None
+            if problem.errno != errno.EADDRINUSE:
+                raise
+            if time.time() > end:   # Windows needs a moment after the last program on this port has ended
+                raise RuntimeError(f"port {address[1]} is taken: does `latarnik` still run in another window here?") from None
+            time.sleep(0.2)
+
+
+def serve(model, address, allow, seconds, about="", idle=900, say=print, ready=None, session=None):
+    """Answer coordinators from `allow` on `address` until `seconds` are over. `session` is what one visit looks like."""
+    end = time.time() + seconds
+    with _open_door(address) as door:
         door.listen(8)
         door.settimeout(0.5)   # so that the doorkeeper notices when the door is closed
         say(f"ready on {door.getsockname()[0]}:{door.getsockname()[1]} for {allow}, {about}")
         if ready:
             ready(door.getsockname())
-        guests = queue.Queue(4)   # from the one address that may come in
+        guests = model.waiting = queue.Queue(4)   # from the one address that may come in. A visit may look whether somebody waits
         threading.Thread(target=_doorkeeper, args=(door, allow, guests, say), daemon=True).start()
         while time.time() < end:
             try:
@@ -43,7 +69,7 @@ def serve(model, address, allow, seconds, about="", idle=900, say=print, ready=N
                 finally:
                     model.rewind(0)   # the next guest finds nothing of this text
                     try:
-                        guest.shutdown(socket.SHUT_RDWR)   # tells the other side, and wakes our own reader
+                        guest.shutdown(socket.SHUT_RDWR)   # tells the other side, and wakes our own reader (on Windows closing does that)
                     except OSError:
                         pass
 
@@ -107,11 +133,13 @@ def _session(model, guest, end, idle, about, say):
     try:
         send(guest, HELLO, PROTOCOL, model.width, 0, about.encode()[:HELLO_BYTES].ljust(HELLO_BYTES, b"\0"))
         while True:
+            if time.time() > end:   # asked before every batch, because a busy guest never leaves the tray empty
+                return say("the visit is over: out of time")
             if waiting is None:
                 try:
                     waiting, quiet = work.get(timeout=0.5), time.time()
                 except queue.Empty:
-                    if time.time() > end or time.time() - quiet > idle:
+                    if time.time() - quiet > idle:
                         return say("the visit is over: out of time")
                     continue
             (epoch, position, count, payload), waiting = waiting, None

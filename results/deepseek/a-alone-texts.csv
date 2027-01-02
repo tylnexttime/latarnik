@@ -1,0 +1,36 @@
+run,edition,cure,text,round,words_in,words_out,words_per_second,first_word_s,batch,expert_cache_mib,expert_ram_mib
+alone2,4 bits,no (third step: blocks on two drives),lighthouse,1,30,64,1.296,25.31,31,6500,12288
+alone2,4 bits,no (third step: blocks on two drives),hello,1,7,12,1.242,8.6,31,6500,12288
+alone2,4 bits,no (third step: blocks on two drives),sea,1,10,64,1.31,10.96,31,6500,12288
+alone2,4 bits,no (third step: blocks on two drives),python,1,15,64,1.147,14.99,31,6500,12288
+alone2,4 bits,no (third step: blocks on two drives),cable,1,15,64,1.225,15.98,31,6500,12288
+alone3-on,2 bits,yes,lighthouse,1,30,64,5.692,7.48,3,8500,12288
+alone3-on,2 bits,yes,hello,1,7,10,5.31,2.13,3,8500,12288
+alone3-on,2 bits,yes,sea,1,10,64,5.337,1.94,3,8500,12288
+alone3-on,2 bits,yes,python,1,15,64,4.763,3.86,3,8500,12288
+alone3-on,2 bits,yes,cable,1,15,64,5.517,3.75,3,8500,12288
+alone3-off,2 bits,no,lighthouse,1,30,64,3.34,13.64,3,8500,12288
+alone3-off,2 bits,no,hello,1,7,10,3.074,4.12,3,8500,12288
+alone3-off,2 bits,no,sea,1,10,64,3.061,3.76,3,8500,12288
+alone3-off,2 bits,no,python,1,15,64,2.622,7.14,3,8500,12288
+alone3-off,2 bits,no,cable,1,15,64,3.199,7.24,3,8500,12288
+alone4-on,4 bits,yes,lighthouse,1,30,64,2.046,17.18,5,6500,14336
+alone4-on,4 bits,yes,hello,1,7,12,1.333,6.0,5,6500,14336
+alone4-on,4 bits,yes,sea,1,10,64,1.376,7.35,5,6500,14336
+alone4-on,4 bits,yes,python,1,15,64,1.419,11.82,5,6500,14336
+alone4-on,4 bits,yes,cable,1,15,64,1.36,12.14,5,6500,14336
+alone4-on,4 bits,yes,lighthouse,2,30,64,2.367,15.43,5,6500,14336
+alone4-on,4 bits,yes,hello,2,7,12,2.388,4.22,5,6500,14336
+alone4-on,4 bits,yes,sea,2,10,64,2.232,4.96,5,6500,14336
+alone4-on,4 bits,yes,python,2,15,64,2.002,9.42,5,6500,14336
+alone4-on,4 bits,yes,cable,2,15,64,2.264,8.42,5,6500,14336
+alone4-r34,4 bits,yes,lighthouse,1,30,64,2.226,17.47,5,6500,14336
+alone4-r34,4 bits,yes,hello,1,7,12,2.277,4.49,5,6500,14336
+alone4-r34,4 bits,yes,sea,1,10,64,2.105,5.21,5,6500,14336
+alone4-r34,4 bits,yes,python,1,15,64,1.5,9.36,5,6500,14336
+alone4-r34,4 bits,yes,cable,1,15,64,2.164,9.21,5,6500,14336
+alone4-r34,4 bits,yes,lighthouse,2,30,64,2.282,15.73,5,6500,14336
+alone4-r34,4 bits,yes,hello,2,7,12,2.308,4.38,5,6500,14336
+alone4-r34,4 bits,yes,sea,2,10,64,1.632,5.19,5,6500,14336
+alone4-r34,4 bits,yes,python,2,15,64,1.557,9.74,5,6500,14336
+alone4-r34,4 bits,yes,cable,2,15,64,1.516,9.62,5,6500,14336

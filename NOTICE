@@ -4,14 +4,21 @@ Copyright 2027 tylnexttime and contributors
 Licensed under the Apache License, Version 2.0 (see LICENSE).
 
 Latarnik loads the llama.cpp library (https://github.com/ggml-org/llama.cpp), Copyright (c) 2023-2026 The ggml authors,
-MIT License. The library is not part of this repository. It is the official, unmodified one, except for the later stages of
-qwen4exp models: they need one that was built with patches/qwen4exp-stage-input-b13880.patch. That patch contains and
-changes lines of llama.cpp, and those lines stay under the MIT License below.
+MIT License. The library is not part of this repository. Latarnik runs on the official, unmodified one, with one exception: the
+later stages of qwen4exp models need one that was built with patches/qwen4exp-stage-input-b13880.patch. The moe-cache patches are
+a choice: they make some runs faster, and nothing needs them.
+All patches in patches/ are for llama.cpp. They contain and change lines of it, and those lines stay under the MIT License below. The
+lines that patches/moe-cache-unmap-b13880.patch adds are offered by their author under the same MIT License, also where they stand in
+patches/moe-cache-two-drives-and-unmap-b13880.patch.
 The functions that read free graphics memory and free RAM in latarnik/measure.py follow marian/machine.py of Marian
 (https://github.com/tylnexttime/marian), Copyright 2026 tylnexttime (Chris Tyl and Claude Tyl) and contributors, Apache-2.0. So
 does the rule to plan only between measured points.
-The structure layouts and one tensor-name pattern in latarnik/engine.py follow llama.cpp's public headers and sources.
-For those parts, and for the lines of llama.cpp in the patch, the following notice applies:
+The structure layouts and one tensor-name pattern in latarnik/engine.py follow llama.cpp's public headers and sources. So do the
+names of settings, tensors and steps in latarnik/deepseek41.py, latarnik/doors.py, latarnik/parts.py and the toy models in tests/.
+The loading, the order of the calls and the positions in latarnik/dspark.py follow common/speculative.cpp of llama.cpp b13880.
+The way of reading in bench/windows-mapping/bursts.py follows moe_cache_reader in src/llama-moe-cache.cpp of the same release.
+No model is part of this repository. docs/CREDITS.md names the models that we ran, with their makers and licences.
+For the parts that follow llama.cpp, and for the lines of llama.cpp in the patches, the following notice applies:
 
 MIT License
 

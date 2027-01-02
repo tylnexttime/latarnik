@@ -1,0 +1,5 @@
+text          one by one | every guess right | as often right as DSpark was | every guess wrong   (words/s, ms a batch)
+lighthouse    5.17 (194 ms, 0 back) |  7.11 (277 ms, 0 back) |  6.15 (301 ms, 5 back) |  2.92 (342 ms, 62 back)
+sea           5.13 (195 ms, 0 back) |  6.65 (296 ms, 0 back) |  5.61 (312 ms, 8 back) |  3.02 (332 ms, 62 back)
+Python        4.16 (241 ms, 0 back) |  5.51 (358 ms, 0 back) |  4.87 (392 ms, 3 back) |  2.45 (408 ms, 62 back)
+cable         4.80 (208 ms, 0 back) |  6.68 (295 ms, 0 back) |  5.96 (302 ms, 6 back) |  3.20 (313 ms, 62 back)

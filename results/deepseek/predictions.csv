@@ -1,0 +1,17 @@
+step,question,alder,a_colleague,wrong_if,what_came,verdict
+2,"two laptops, 4 bits",1.2,1.6,,1.36 to 1.59,between the two
+3,RAM tier of A from 8 to 12 GiB,"1.6, and 12% less from the SSD","1.55, and 12% less from the SSD",,1.44 to 1.65 on the longer texts; 11 to 12% less,both right
+5,both SSDs of A at once,1.8,1.70,less than 5% gained,2.02 and 2.05 on sea and cable,both too low
+7,C computes two blocks,"1.95 to 2.05, no gain",,,1.95 and 2.06,right
+8,the patch for two drives,2.3,2.2,under 2.1,2.10 and 2.11,both wrong; the readers' estimate for the prompt (25 to 33% less disk time) was right
+9,"the 2-bit edition, two laptops",4.2,4.0,under 3.5,3.06 and 3.24,both wrong
+11,"fast SSD, cut before block 20, larger RAM tier on B",4.5,4.3,under 3.9,5.55 and 5.72,both too low
+12,"A's card cache from 8,979 to 11,280 MiB",5.8 and 6.0,5.7 and 5.9,less than 2% gained,5.47 to 5.70: no gain,both wrong
+13,"one laptop, 2 bits",,"4.2 with the cure, 3.5 without",,"5.34 and 5.52 with, 3.06 and 3.20 without","too low with, too high without"
+14,the cure on both laptops,6.2 and 6.3,6.6 and 6.7,under 5.8,7.05 to 7.41,both too low
+15,RAM tier of A from 12 to 14 GiB,7.4,7.4,"no limit written (the first form, 7.7 with a larger step: less than 3% gained)",7.33 and 7.42 (1 to 3% more),"right, hardly more than chance"
+17,"4 bits, two laptops, with the cure",3.4,3.3,under 2.9,3.07 and 3.42,"close, a little high"
+19,one word ahead: every guess right,11.8,11.5,,14.05 and 13.77,both too low
+19,one word ahead: every guess wrong,6.0,5.5,,7.96 and 7.64,both too low
+20,DSpark on the GTX 1070,"10.0, 65% of the first guesses right",9.7,under 8.8,"10.43 to 10.83, 69% right",both a little low
+23,the long text: same best word as the whole model on A,95% or more,97% or more,,98.6%,both right
