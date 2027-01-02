@@ -88,10 +88,23 @@ llama.cpp always reads pages through the mapping while it loads a model. So a cu
 what the patch does: [patches](../../patches/README.md). There you also find what it brought with a real model. One laptop alone gains the most
 from it, and that is the bar for every number with two laptops.
 
+## The probable cause: one at a time
+
+The makers of [Strata](https://github.com/Niko1221/Strata) (MIT) knew the same effect long before us.
+[A comment in their version 0.2.2](https://github.com/Niko1221/Strata/blob/v0.2.2/include/strata/core/expert_source.hpp#L871-L874), of October 2026, says that NTFS serves the reads past the cache of a mapped file one at a time. You can test it
+with `--threads`: a single reader has nobody to wait for. On B, medians of two rounds:
+
+| Readers at once | Free: 1, 2, 4 experts | Mapped, or kept in the cache by an open handle | Time against free |
+|---|---|---|---|
+| 1 | 2.9, 5.8, 10.9 ms | 3.0, 5.8, 11.0 ms | 1.00 to 1.02x |
+| 2 | 2.0, 3.9, 7.6 ms | 2.3, 4.4, 8.6 ms | 1.12 to 1.15x |
+| 8, as in llama.cpp | 1.6, 2.8, 5.2 ms | 2.6, 4.7, 8.9 ms | 1.6 to 1.7x |
+
+It fits: one reader loses nothing. But eight readers of a mapped file still needed 14 to 19% less time than one, so this may not be the whole cause.
+
 ## What we do not know
 
-- **Why Windows does this.** Probably it must make sure that a direct read and the pages in its cache agree. We have measured the effect and
-  not its cause.
+- **Why Windows does this.** Probably it must make sure that a direct read and the pages in its cache agree. That is a guess.
 - We measured it on three NVMe drives in two laptops with Windows 11, and nowhere else. Other versions of Windows, other file systems and other
   kinds of drives: not tried. If you try it, tell us what you saw.
 

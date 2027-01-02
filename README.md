@@ -12,21 +12,24 @@ see [below](#other-models-and-where-it-does-not-pay)):
 
 | Model | That laptop alone | Several machines | |
 |---|---|---|---|
-| **A 33B that fits on none of our cards:** Nanbeige4.3-33B, 20.8 GB, dense, seven tasks | 7.0 to 7.1; 11.7 and 26.4 on two editing tasks (mean of two runs, the better of two settings) | three: 20.6 to 24.4; 51.5 and 74.3 (median of three) | 2.8x to 4.4x |
+| **A 33B that fits on none of our cards:** Nanbeige4.3-33B, 20.8 GB, dense, seven tasks | 7.0 to 7.1; on two editing tasks 11.7 and 26.4 | three: 20.6 to 24.4; on the editing tasks 51.5 and 74.3 | 2.8x to 4.4x |
 | **DeepSeek-V4.1-Flash, the 2-bit edition:** 139 GB and a lookup table of 135 GB, four short texts | 4.8 to 5.7 (the best of three runs; the other two gave 3.7 to 5.2) | three, and the third one only guesses: 10.4 to 11.2 (mean of two rounds); two without guesses: 6.7 to 7.5 | 1.9x to 2.3x; two: 1.3x to 1.4x |
 | **The same model, the 4-bit edition:** 433 GB with the table | 2.0 to 2.4 (the best of four rounds) | two: 3.0 to 3.4 (mean of two rounds) | 1.4x to 1.5x |
 
-For DeepSeek at 2 bits we did not search for a better setting of the laptop alone, and half of the blocks lay on its slower SSD. So these factors are upper limits.
+**If you have one strong computer, an engine such as Strata may do as well as several machines with ours.** For Qwen3.8-Flash-Next it did: [what we measured](#other-models-and-where-it-does-not-pay).
+
+For the 33B the laptop alone is the mean of two runs with the better of two settings, and the three machines are the median of three runs. For DeepSeek at 2 bits we did not search for a better setting of the laptop alone, and half of the blocks lay on its slower SSD. So these factors are upper limits.
 
 **Words used here.** A *block* is one layer of the model. Some models have *experts*: many small networks in every block, of which each word uses only a few. A *dense* model
 has none. *DSpark* is a small model that the makers of DeepSeek trained to guess its next words.
+DeepSeek's *lookup table* is a part of the model that stays on the SSD: a word reads only a few rows of it.
 
 - **The machines:** a laptop with an RTX 4090 Laptop GPU (16 GB), a laptop with an 8 GB card, and an old desktop (processor from 2012) with a GTX 1070 that holds
   no block of the model and only guesses. 1 Gbps between them.
 - **On the 33B most of the gain comes from using a second card at all**, which llama.cpp's own RPC mode does too. Against RPC at its best setting for each
   task Latarnik was 8 to 28% faster on six of seven tasks and 11% slower on one. We have not tried RPC on DeepSeek.
-- **For DeepSeek both sides run with the same [patch](patches/README.md)**, which takes away a brake that we found in Windows. Without it the laptop alone wrote
-  2.6 to 3.3 at 2 bits. It gained nothing from guessing: at 2 bits, with free guesses as often right as DSpark's, it stayed below its own best on all four
+- **For DeepSeek both sides run with the same [patch](patches/README.md)**, which takes away a brake in Windows (more about it below). Without the patch the laptop alone
+  wrote 2.6 to 3.3 at 2 bits. Guessing did not help the laptop alone: at 2 bits, with free guesses as often right as DSpark's, it stayed below its own best on all four
   texts (one run).
 
 **Status: 0.3.0, 2 January 2027, a working prototype, two days old.** Measured on one home network, mostly with short texts and one to three runs per number, and with no test
@@ -137,13 +140,15 @@ docs/RESULTS.md](docs/RESULTS.md#1-a-33b-of-208-gb-on-one-two-and-three-machines
 without guesses, to the last bit, at 2,588 of 2,588 places (204 of them at 4 bits). At 4 bits we broke off guessing, because an SSD reached 86 degrees Celsius in four minutes. Even
 without guessing the same SSD went from 53 to 80 degrees in five minutes at 4 bits.
 
-Whether the words are those of the whole model we checked by their scores. With the cut of this table both checks passed our own rule, and with another cut three did not. The 4-bit row
+Whether the words are those of the whole model we checked by their scores. With the cut of this table both checks passed [our own rule](docs/DEEPSEEK.md#are-the-words-right), and with another cut three did not. The 4-bit row
 at the top of this page uses that other cut: its one check found the same best word at 64 of 64 places, but it did not pass our rule, and it was made with another batch size.
 [docs/DEEPSEEK.md](docs/DEEPSEEK.md) has all 24 steps, and what went wrong.
 
 **A brake in Windows.** Reading a file past the system's cache takes 1.5 to 2.4 times as long while the same file is also mapped into memory, measured on three NVMe drives in two
 Windows 11 laptops, not more. llama.cpp does both with such models. Our patch releases the mapping and closes the files, and it made one laptop 1.7 to 1.8 times as fast at 2 bits (one
-run each way). You can [measure it on yours](bench/windows-mapping/README.md).
+run each way). You can [measure it on yours](bench/windows-mapping/README.md). The makers
+of [Strata](https://github.com/Niko1221/Strata) knew this brake long before us: their version of October 2026 has the same cure and names the cause. Windows then serves such reads of a file one at a time. Our measurement fits: with one reader
+the mapping cost nothing, with eight the reads took 1.6 to 1.7 times as long.
 
 **Reading a long text is slow in 0.3.0.** It reads three words at a time, and for each of them the experts come from the SSDs: 889 words took two laptops 45.6 seconds before the
 first word of the answer (one run, with the patch). The cure is known and comes with the next version: pieces of 512 to 2,048 words, because then every expert is fetched at most once
@@ -161,7 +166,7 @@ The shortcut in the last row is an approximation that the makers of the model us
 large pieces take room from the experts on the card. The strong laptop alone wrote 3.7 after the story and 4.8 to 5.7 after short questions, and we have not separated the effect of the
 long text from that of the smaller room for experts.
 
-**The colleague's picture for it: a clinic with 40 floors.** Alder's colleague told it to Chris to explain the large pieces. "Before" is how 0.3.0 still reads, "now" comes with the next version, and the
+**The colleague's picture for it: a clinic with 40 floors.** Alder's colleague told it to Chris to explain the large pieces ([who is who](#who-made-this)). "Before" is how 0.3.0 still reads, "now" comes with the next version, and the
 last paragraph is true of both:
 
 > Picture a huge clinic with 40 floors. Each floor has 384 specialists, and every word of the text has to visit 6 of them on each floor. But the building is far too small: most specialists
@@ -220,7 +225,7 @@ So: the less a model fits, the more another machine brings. Conditions, and llam
 With stages many guessed words are on the way at once. With DeepSeek it is one, because llama.cpp can take back only one batch of this model.
 
 **Every word that is written is the big model's own choice.** But graphics cards round a little differently when they compute several words at once, and from one card to another.
-Where two words score almost the same, the text can take another turn. With stages that happened in 7 of 21 texts of the table above, and two runs were not always identical.
+Where two words score almost the same, the text can take another turn. With stages that happened in 7 of 21 runs of the 33B at 15.9 GB, and two runs were not always identical.
 With DeepSeek a guess is computed alone, so there the text stays the same. [docs/DESIGN.md](docs/DESIGN.md) explains the details.
 
 ## Safety
@@ -249,8 +254,8 @@ you only when Latarnik moves on. If you need a patched library, build it yoursel
 - **One user, one text at a time, always the best word.** No server, no sampling, no chat.
 - **The planner is new.** One plan has been confirmed by a real run. It plans for one graphics card per machine, knows a guesser only on the machine you type on, and knows nothing of
   DeepSeek's files.
-- **DeepSeek:** no text over 16,384 words, and nothing tested beyond 1,017 with this version: the story of 7,590 words above ran with a later patch and program that are not
-  included. Nobody has let it run for an hour. Guessing at 4 bits is not finished. The scores of three
+- **DeepSeek:** no text over 16,384 words. 0.3.0 itself has written only five short texts. The longest text before that, 889 words and 128 of the answer, ran before the two lines of the
+  program were joined, and the story of 7,590 words with a later patch and program that are not included. Nobody has let it run for an hour. Guessing at 4 bits is not finished. The scores of three
   machines that all compute were never compared with the whole model.
 - **The patch for the Windows brake** works only on Windows and only with its switch. It does nothing on Linux, and we have not measured whether Linux has such an effect at all.
 - One network, three cards, a handful of models, two days. Your numbers will differ.

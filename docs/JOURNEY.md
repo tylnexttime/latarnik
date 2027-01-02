@@ -1,6 +1,6 @@
 # The journey: two days and 31 predictions
 
-This is the story of Latarnik, from the first question on 1 January 2027 to the same time on the next day, in the order in which
+This is the story of Latarnik, from the first question on 1 January 2027 to the same time on the next day (24 hours, on two calendar days), in the order in which
 it happened. We wrote down what we expected before we measured. So you can see how often we were wrong: in [all 31
 predictions](#all-31-predictions) and in [our mistakes](#our-mistakes).
 
@@ -138,7 +138,8 @@ stays open keeps the slow way. An ordinary read through an ordinary handle does 
 llama.cpp always reads pages while loading, so the cure has to release the mapping *and* close the handles. The colleague wrote
 [that patch](../patches). It was found together: Alder had doubted the first number for the fast drive, and readers of the patch
 found a missing lock. The speed comes back only with the switch `LLAMA_MOE_CACHE_UNMAP=1`, on Windows, with direct reading on,
-and with no experts pinned in place. We have measured the effect on three NVMe drives in two Windows 11 laptops, not more. On
+and with no experts pinned in place. Later we read in the source of [Strata](https://github.com/Niko1221/Strata) that its makers had known the same brake and the same cure since October 2026 at the latest, and its cause:
+Windows then serves such reads of a file one at a time ([step 13](DEEPSEEK.md#step-13-the-mapping-brake-of-windows-the-cure-and-the-honest-bar)). We have measured the effect on three NVMe drives in two Windows 11 laptops, not more. On
 Linux the patch does nothing, and we have not measured whether Linux has such an effect at all.
 
 With the patch every output stayed the same bit for bit (140 of 140 on A, 74 of 74 on B), and a word came about a fifth sooner on
@@ -246,7 +247,7 @@ unless something else is said. For DeepSeek they are the sea text and the cable 
 | P2 | 1 | Alder | far card first: 80 to 90 on the 26B, 57 to 61 on a 4B | 50.1 and 62.8 | wrong |
 | P3 | 1 | Alder | overlap with a small guesser: 20% faster than taking turns | 4 to 19% | wrong: too high |
 | P4 | 2 | Alder | rematch with RPC: 10% ahead on summary and story, ahead on 3 of 4 new tasks; uneven split +8% | +10% on summary, tie on story; 1 of 4; uneven split slower | wrong, but for the summary |
-| P5 | 2 | Alder | with longer copied pieces: 4 wins, 3 ties | 4 wins, 1 tie, 2 losses (5 and 6%) | partly |
+| P5 | 2 | Alder | with longer copied pieces: 4 wins, 3 ties | 4 wins, 1 tie, 2 losses (6 and 7%) | partly |
 | P6 | 2 | Alder | 33B, 15.9 GB, over A and B: 17 to 20 plain; 1.3x A alone over six minutes; copying at least 2x on code | 25.6; 1.26x; 3.9x | partly: too low, just missed, right |
 | P7 | 3 | Alder | with a 3B guessing: code and SQL 4x plain, summary and plan +15 to 30%, the rest -3 to +10% | 4.8x and 2.8x; +26% and +5%; -2 to +10% | partly: five of seven |
 | P8 | 6 | Alder | 33B, 20.8 GB: two machines 15 to 18; three 13 to 15; with the guesser over 50 on code | 18.4 to 19.3; 16.0 to 16.1; 70.1 | right, a little low |
@@ -298,6 +299,7 @@ the hoped gain, and one was both.
 | The same for A alone: with dice, 40 guesses came out 80% right instead of 60% | the colleague counted | exact shares instead of dice |
 | **Nine minutes lost:** a script had been given no texts and waited for somebody to type | no words came | it gets an empty input now, so it stops at once |
 | Heat as the reason for the two speeds of one SSD | a recorder beside the run | we say that we do not know |
+| We took the brake in Windows for our own find. Strata had described it and its cure in October, and a copy of that source lay on one of our disks | we read Strata's source after 0.3.0 was out | part 7 and [CREDITS.md](CREDITS.md) say who knew it first |
 | Our first sentence about open files and the brake said too much | a test side by side | part 7 has the corrected one |
 | Our log said that three computing machines had written the same five texts as two. It was three of five | we counted again for this page | the numbers in [DEEPSEEK.md](DEEPSEEK.md) come from the raw files, by a script |
 

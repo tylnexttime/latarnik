@@ -375,6 +375,20 @@ What exactly ends the effect, tested side by side:
   even one that never read a byte. All of them must be closed.
 - **An ordinary read** through an ordinary handle has the same effect, without any mapping, for as long as that handle stays open.
 
+**The probable cause, and who knew it before us.** [Strata](https://github.com/Niko1221/Strata) (MIT) had found this effect and its cure earlier: they are in
+[its source of October 2026](https://github.com/Niko1221/Strata/blob/v0.2.2/include/strata/core/expert_source.hpp#L871-L874). We came upon it by measuring on 2 January and wrote our patch without using Strata's. A copy of
+that source had been on one of our disks since October, and we had not noticed the passage. We read it only after 0.3.0 was out. It also names a cause: NTFS serves the reads past the cache of a mapped file one at a time. Then a single reader should
+lose nothing. We wrote that down and measured it, on B's SSD with three files of random bytes, two rounds, medians:
+
+| Readers at once | Free: 1, 2, 4 experts | Mapped, or kept in the cache by an open handle | Time against free |
+|---|---|---|---|
+| 1 | 2.9, 5.8, 10.9 ms | 3.0, 5.8, 11.0 ms | 1.00 to 1.02x |
+| 2 | 2.0, 3.9, 7.6 ms | 2.3, 4.4, 8.6 ms | 1.12 to 1.15x |
+| 8, as in llama.cpp | 1.6, 2.8, 5.2 ms | 2.6, 4.7, 8.9 ms | 1.6 to 1.7x |
+
+With one reader the mapping costs nothing, as predicted. We had also predicted that eight readers of a mapped file are only as fast as one reader, within 10%. That was wrong: they needed 14 to 19%
+less time. So "one at a time" explains most of the brake, and perhaps not all of it. The output is in `mapped-readers.txt`.
+
 llama.cpp always reads pages while it loads, so the cure needs both steps. The patch ([`moe-cache-unmap`](../patches)) releases
 the block files when loading is done, and closes the handles that are left. Readers of the first version saw that from then on
 nobody kept other programs from changing the files; the second version does.
@@ -780,7 +794,7 @@ Two more wrong ideas are in the steps: heat as the reason for the two speeds of 
 - **Guessing at 4 bits.** We stopped because of the heat.
 - **Three machines that all compute.** Their scores were never compared with the whole model, and two of five texts were
   different.
-- **Texts beyond 1,017 words, with this version.** The story of 7,590 words in step 23 ran with a later program and patch. The
+- **Long texts with 0.3.0 itself.** It has written five short texts. The 889 words of step 23 and their answer of 128 were read and written before the two lines of the program were joined. The story of 7,590 words in step 23 ran with a later program and patch. The
   answers to its three questions were not tested in any strict way, and the scores not at all.
 - **The best setting of A alone.** The bar at 2 bits is one setting, with half of the blocks on the slower SSD, and we did not
   search for a better one. So our factors are upper limits.
@@ -845,6 +859,7 @@ latarnik write BLOCKS --far 192.0.2.1:PORT --here 20-39 --engine ENGINE --expert
 | `checks.csv` | one comparison of scores with the whole model | |
 | `cure-bit-for-bit.csv` | one run of one part, with or without the cure | |
 | `drives.csv` | one SSD, in one state | |
+| `mapped-readers.txt` | the printed output of `mapped.py` on B's SSD with 1, 2 and 8 readers, two rounds | milliseconds and GB/s for 1, 2 and 4 missing experts |
 | `mapped-slow-ssd-1.txt`, `mapped-slow-ssd-2.txt` | the printed output of `mapped.py` on A's slow SSD, two runs | milliseconds and GB/s for 1, 2 and 4 missing experts |
 | `predictions.csv` | one question, two predictions, and what came | |
 | `answers.csv` | every text that was written | |
@@ -865,4 +880,4 @@ The full list is in [CREDITS.md](CREDITS.md). This report rests on these:
 | [DSpark in 2 bits, MRE IQ2_XXS](https://huggingface.co/MicaQuant/DeepSeek-V4.1-Flash-1214-DSpark-MRE) | MicaQuant | MIT |
 
 The mapping brake and its cure were found together: Alder doubted a number, a colleague found the reason and wrote the patch, and
-the readers found the missing lock. The patches change lines of llama.cpp and stay under its MIT licence.
+the readers found the missing lock. The makers of Strata had known the same brake since October 2026 at the latest (step 13). The patches change lines of llama.cpp and stay under its MIT licence.

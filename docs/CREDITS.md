@@ -102,7 +102,7 @@ its name. The text is not in this repository.
 ## Engines for one computer
 
 - **[Magnitude](https://github.com/magnitudedev/magnitude)** (Apache-2.0) and **[Strata](https://github.com/Niko1221/Strata)** (MIT) run the same large models on one machine with an SSD. We used
-  nothing of them. We measured Strata in October and November 2026 with Qwen3.8-Flash-Next: on our strong laptop alone, with the same file as ours, 19 to 36 words per second, depending on the day, about as fast
+  no code of them. From Strata's source we learned the probable cause of the brake in Windows, which its makers had described in October 2026, long before we met it ([step 13](DEEPSEEK.md#step-13-the-mapping-brake-of-windows-the-cure-and-the-honest-bar)). We measured Strata in October and November 2026 with Qwen3.8-Flash-Next: on our strong laptop alone, with the same file as ours, 19 to 36 words per second, depending on the day, about as fast
   as our two laptops; on the 8 GB laptop alone, with another, smaller file and other questions, 12. On DeepSeek we have measured neither. They also read long texts faster than this version does: Magnitude by its own figures, and Strata, by third-party
   figures with another model, about three times as fast as llama.cpp with its best batch size. **Get Strata only from the GitHub page linked here:** its makers say that it has no download
   website, and that lookalike sites were reported to spread malware.

@@ -76,6 +76,7 @@ some in place when it has no RAM tier, so give `--expert-ram`.
 
 **What it does not do, and what to know before:**
 
+- The makers of [Strata](https://github.com/Niko1221/Strata) knew the same brake and the same cure long before us, in October 2026 at the latest. We wrote our patch without using theirs.
 - On Linux the patch does nothing, and we have not measured whether Linux has such an effect at all. The same is true for macOS.
 - It helps only while experts come from a drive.
 - It can let go of a file only if nothing but experts is used from it in RAM. That is so for the files of one block that `latarnik blocks`

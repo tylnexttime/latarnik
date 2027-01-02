@@ -10,7 +10,7 @@ import numpy as np
 
 from latarnik.gguf import Gguf, sizes
 from latarnik.guess import SmallModel
-from latarnik.measure import START, Trial, card_mib, nvidia_smi, ram_mib, time_guesses, time_words, walk
+from latarnik.measure import _timed, START, Trial, card_mib, nvidia_smi, ram_mib, time_guesses, time_words, walk
 from latarnik.plan import Card, held, spread
 from recorded import A, B, B_RAM, C, DENSE_31B, DENSE_33B, DENSE_4B, EXPERTS_26B, ToyCard
 from test_gguf import write_rows
@@ -190,9 +190,13 @@ class TestClock(unittest.TestCase):
             self.assertGreater(len(model.places), START + 17)   # so it went round at least once
 
     def test_a_card_that_gets_warm(self):
-        """Every word takes a little longer than the one before. The second half counts."""
-        got = time_words(Slow(lambda n: 1 + n / 100), 0.6)
-        a, b, c, d = got["windows"]
+        """Every word takes a little longer than the one before. The second half counts. The clock is a toy, so a busy computer changes nothing."""
+        now = [0.0]
+
+        def one(i):
+            now[0] += (1 + i / 100) / 1e3
+        ms, windows = _timed(one, 0.6, clock=lambda: now[0])
+        got, (a, b, c, d) = dict(ms=ms, windows=windows), windows
         self.assertLess(b + 0.2, c)
         self.assertAlmostEqual(got["ms"], (c + d) / 2, delta=0.1)
         self.assertGreater(spread(got), 0.5)
